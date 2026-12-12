@@ -59,6 +59,22 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .filters{display:grid;gap:6px;margin:0}
 .fsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .filters input,.filters select{width:100%}
+/* slot multiselect: a select-like box that opens a panel of slot chips */
+.msel{position:relative;min-width:0}
+.msel summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 24px 5px 8px;min-height:34px;font-size:15px;display:flex;align-items:center;position:relative}
+.msel summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msel summary::-webkit-details-marker{display:none}
+.msel summary::after{content:"\25BE";position:absolute;right:9px;color:var(--mut)}
+.msel[open] summary,.msel summary:focus-visible{outline:2px solid var(--pink);outline-offset:-1px}
+.msel.on summary{border-color:var(--pink)}
+.mpanel{position:absolute;z-index:30;top:calc(100% + 4px);left:0;width:min(330px,90vw);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 8px 24px #0004}
+.mopts{display:flex;flex-wrap:wrap;gap:5px;max-height:230px;overflow:auto}
+.mopts label{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer;user-select:none}
+.mopts label:has(input:checked){background:var(--pink);border-color:var(--pink);color:#fff}
+.mopts input{position:absolute;opacity:0;width:0;height:0;min-height:0;margin:0}
+.mopts label:has(input:focus-visible){outline:2px solid var(--pink);outline-offset:2px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
+.mfoot button{min-height:28px;padding:2px 10px;font-size:13px}
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}#cnt{font-size:13px;margin:0}
 .lhead button{min-height:28px;padding:2px 10px;font-size:13px}
 /* course scroller: a table-like list 5 rows tall */
@@ -222,6 +238,8 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 @media (pointer:coarse){
   button,select,input[type=search]{min-height:40px}
   input,select,textarea{font-size:16px}
+  .msel summary{min-height:40px;font-size:16px}
+  .mopts label{padding:6px 11px;font-size:14px}
   button.pl,button.cc,button.lnk,.mine input{min-height:0}
   .wc{cursor:default}
 }
@@ -250,7 +268,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
     <input id="q" type="search" placeholder="Search code, name or instructor" aria-label="Search">
     <div class="fsel">
       <select id="fDept" aria-label="Department"><option value="">All departments</option></select>
-      <select id="fSlot" aria-label="Slot"><option value="">All slots</option></select>
+      <details id="fSlotW" class="msel"><summary aria-label="Slots"><span id="fSlotS">All slots</span></summary><div class="mpanel"><div id="fSlot" class="mopts" role="group" aria-label="Slots"></div><div class="mfoot"><span class="mut">Shows courses in any picked slot</span><button type="button" id="fSlotClr">Clear</button></div></div></details>
       <select id="fType" aria-label="Course type"><option value="">All types</option></select>
       <select id="fCat" aria-label="Category"><option value="">All categories</option></select>
     </div>
@@ -704,7 +722,8 @@ function load(data, src = 'mine') {
   const opt = (el, vals, first) => { const was = el.value; el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join(''); if (vals.some(v => v[0] === was)) el.value = was; };
   opt($('#fDept'), [...new Map(D.depts.map(d => [d.prefix.split(',')[0], d.name])).entries()].map(([p, n]) => [p, `${p} · ${n}`]), 'All departments');
   const sl = [...new Set(D.courses.flatMap(slotsOf))].sort((a, b) => (isNaN(a) - isNaN(b)) || (+a - +b) || a.localeCompare(b));
-  opt($('#fSlot'), sl.map(s => [s, `Slot ${s}`]), 'All slots');
+  const was = slotSel();
+  $('#fSlot').innerHTML = sl.map(s => `<label><input type="checkbox" value="${esc(s)}"${was.includes(s) ? ' checked' : ''}>${esc(s)}</label>`).join(''); slotSum();
   opt($('#fType'), [...new Set(D.courses.map(c => c.type))].filter(Boolean).sort().map(t => [t, t]), 'All types');
   opt($('#fCat'), [...new Set(D.courses.map(c => c.cat))].filter(Boolean).sort().map(t => [t, t.replace(/\.$/, '')]), 'All categories');
   $('#iDept').innerHTML = $('#fDept').innerHTML;
@@ -713,11 +732,19 @@ function load(data, src = 'mine') {
 }
 
 // ---- course list ----
+// the slot filter picks any number of slots; a course shows if it meets in any of them
+const slotSel = () => [...document.querySelectorAll('#fSlot input:checked')].map(i => i.value);
+function slotSum() {
+  const s = slotSel();
+  $('#fSlotS').textContent = !s.length ? 'All slots' : s.length > 4 ? `${s.length} slots` : `Slot${s.length > 1 ? 's' : ''} ${s.join(', ')}`;
+  $('#fSlotW').classList.toggle('on', s.length > 0);
+}
+function setSlots(vals) { document.querySelectorAll('#fSlot input').forEach(i => { i.checked = vals.includes(i.value); }); slotSum(); }
 // courses matching the search box and filters, sorted by code
 function shown() {
   const q = $('#q').value.trim().toLowerCase(), qs = q.replace(/\s+/g, '');
-  const fd = $('#fDept').value, fs = $('#fSlot').value, ft = $('#fType').value, fc = $('#fCat').value;
-  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs || slotsOf(c).includes(fs)) && (!ft || c.type === ft) && (!fc || c.cat === fc) &&
+  const fd = $('#fDept').value, fs = slotSel(), ft = $('#fType').value, fc = $('#fCat').value;
+  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs.length || slotsOf(c).some(x => fs.includes(x))) && (!ft || c.type === ft) && (!fc || c.cat === fc) &&
     (!q || c.code.toLowerCase().replace(/\s+/g, '').includes(qs) || c.name.toLowerCase().includes(q) || insOf(c).some(i => i.toLowerCase().includes(q))))
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 }
@@ -990,8 +1017,8 @@ $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.cell'); if (!c) return;
   const slot = c.dataset.cell, col = [...document.querySelectorAll('#grid .col')].find(x => x.dataset.slot === slot);
   if (col) { col.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); col.classList.add('flash'); setTimeout(() => col.classList.remove('flash'), 1200); return; }
-  if (![...$('#fSlot').options].some(o => o.value === slot)) return toast(`No course runs in slot ${slot} this semester.`);
-  $('#fSlot').value = slot; tab('c'); renderList();
+  if (![...document.querySelectorAll('#fSlot input')].some(i => i.value === slot)) return toast(`No course runs in slot ${slot} this semester.`);
+  setSlots([slot]); tab('c'); renderList();
 });
 
 function moveWL(code, dir) {
@@ -1122,7 +1149,12 @@ document.addEventListener('change', e => {
   const k = pair(byCode[sel])[0].code; e.target.checked ? COMB.add(k) : COMB.delete(k); renderDetail();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.row, .irow')) e.target.click(); });
-['#q', '#fDept', '#fSlot', '#fType', '#fCat'].forEach(s => $(s).addEventListener('input', renderList));
+['#q', '#fDept', '#fType', '#fCat'].forEach(s => $(s).addEventListener('input', renderList));
+$('#fSlot').addEventListener('change', () => { slotSum(); renderList(); });
+$('#fSlotClr').onclick = () => { setSlots([]); renderList(); };
+// the slot panel closes on a tap outside it or on Escape
+document.addEventListener('click', e => { const m = $('#fSlotW'); if (m.open && !m.contains(e.target)) m.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fSlotW').open) { $('#fSlotW').open = false; $('#fSlotW summary').focus(); } });
 ['#iq', '#iDept'].forEach(s => $(s).addEventListener('input', renderProfs));
 $('#tIns').onclick = () => { tab('i'); renderProfs(); };
 $('#tCourses').onclick = () => tab('c');
@@ -1157,7 +1189,7 @@ function askData() {
   return { n: list.length, used: use.length, text: lines.join('\n') };
 }
 function askFilters() {
-  const f = [$('#fDept').value && `department ${$('#fDept').value}`, $('#fSlot').value && `slot ${$('#fSlot').value}`, $('#fType').value && `type ${$('#fType').value}`, $('#fCat').value && `category ${$('#fCat').value}`, $('#q').value.trim() && `matching "${$('#q').value.trim()}"`].filter(Boolean);
+  const f = [$('#fDept').value && `department ${$('#fDept').value}`, slotSel().length && `slot ${slotSel().join(' or ')}`, $('#fType').value && `type ${$('#fType').value}`, $('#fCat').value && `category ${$('#fCat').value}`, $('#q').value.trim() && `matching "${$('#q').value.trim()}"`].filter(Boolean);
   return f.length ? f.join(', ') : 'all departments, slots, types and categories';
 }
 $('#bAsk').onclick = () => {

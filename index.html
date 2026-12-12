@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASCend · IITB courses</title>
+<meta name="description" content="Browse IIT Bombay running courses with past grade distributions, prerequisites and instructor history, and plan a clash-free timetable. Data comes from your own ASC login and stays in your browser.">
+<meta name="theme-color" content="#0a2540">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a2540'/%3E%3Crect x='7' y='9' width='5' height='14' rx='1' fill='%2313d65a'/%3E%3Crect x='14' y='13' width='5' height='10' rx='1' fill='%23f2c230'/%3E%3Crect x='21' y='17' width='5' height='6' rx='1' fill='%23ff5c8a'/%3E%3C/svg%3E">
+<meta name="claude:search" content="A course browser for IIT Bombay running courses, loaded from data each student syncs from the ASC portal with their own login. Filter by department, slot and type, see credits, sections, half-semester runs, registration rules, prerequisites from the prerequisite sheet filtered by the student's programme, and past grade distributions as coloured bars, and plan a semester on a slot-by-slot board with drag-and-drop, locked core courses and Excel import and export.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#e5484d;--gry:light-dark(#c9d2dd,#34465c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 10px;min-height:34px}
+button:focus-visible,select:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+input,select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 8px;min-height:34px;font-size:15px}
+.mut{color:var(--mut)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--sea);color:#fff;padding:12px max(12px,calc(50% - 620px)) 0}
+header h1{font-weight:300;font-size:clamp(22px,4vw,32px);line-height:1.1;margin:0 0 2px}
+#status{color:var(--sky)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bar button{background:transparent;border-color:#ffffff44;color:#fff}
+.bar button.pri{background:var(--pink);border-color:var(--pink)}
+header{padding-bottom:6px}
+nav{display:flex;gap:4px;padding:4px max(12px,calc(50% - 620px)) 0;background:var(--sea);position:sticky;top:0;z-index:20}
+#list,#ilist,#detail,#pf{scroll-margin-top:52px}
+nav button{border:0;border-radius:8px 8px 0 0;background:#ffffff14;color:#cfe6f7;padding:6px 14px;min-height:0}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+
+main{max-width:1240px;margin:0 auto;padding:12px}
+#vCourses{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.mine{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:13px}
+.mine summary{cursor:pointer;font-weight:600}.mine summary span{font-weight:400}
+.mine p{margin:4px 0 6px;font-size:12px}
+.mine label{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 2px 0;white-space:nowrap;cursor:pointer}
+.mine input{min-height:0;margin:0;accent-color:var(--pink);width:16px;height:16px}
+#vIns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start}
+#vIns .ileft{position:sticky;top:52px}
+#ilist{max-height:calc(100vh - 160px)!important}
+#pf{font-size:13px;min-height:200px}
+.pfn{font-size:22px;margin:0 0 4px}
+.irow.on{background:light-dark(#eaf5ff,#13263d)}
+.back{display:none}
+.filters{display:grid;gap:6px;margin:0}
+.fsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.filters input,.filters select{width:100%}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}#cnt{font-size:13px;margin:0}
+.lhead button{min-height:28px;padding:2px 10px;font-size:13px}
+/* course scroller: a table-like list 5 rows tall */
+#list{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
+.row,.rhead{display:grid;grid-template-columns:80px minmax(0,1fr) 38px 84px 40px 66px 58px 96px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.rhead{position:sticky;top:0;z-index:1;background:var(--card);color:var(--mut);font-size:12px;font-weight:600;padding:6px 12px}
+.row{cursor:pointer;min-height:49px}
+.row:hover,.row.on{background:light-dark(#eaf5ff,#13263d)}
+.row .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ins{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sl{white-space:normal}
+/* instructor list, same height as the course list */
+#ilist{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);min-height:49px;cursor:pointer;font-size:13px}
+.irow:hover{background:light-dark(#eaf5ff,#13263d)}
+.irow .inm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow .imeta{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}
+button.pl:hover{color:var(--pink)}
+.mini{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--gry)}
+.mini span{height:100%}
+.mt{font-size:11px;color:var(--mut);margin-top:2px}
+.chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;background:light-dark(#e3eef9,#1a3150);margin-right:4px;white-space:nowrap}
+.chip.in{background:var(--pink);color:#fff}
+.bl b,.bl .nm,h2.bl{text-decoration:line-through}.bl{opacity:.55}
+.chip.blk{background:var(--gry);color:#fff;text-decoration:none}
+/* course info: one block per section, two per row on wide screens */
+#detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+@media(max-width:860px){#detail{grid-template-columns:minmax(0,1fr)}}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.blk.full{grid-column:1/-1}
+.blk.short{max-height:min(50vh,440px);overflow:auto}.blk.short h3{position:sticky;top:-12px;background:var(--card);z-index:1;padding-top:12px;margin-top:-12px}
+.blk>.empty{padding:20px}
+#detail h2{font-size:24px;line-height:1.1;margin:0}
+#detail h3{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.none{color:var(--mut);margin:4px 0}
+#detail .add{margin:12px 0 2px}
+#detail .gs+.gs{padding-top:6px;border-top:1px dashed var(--line)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(64px,max-content)) minmax(0,1fr) minmax(0,2fr);gap:6px 18px;margin:8px 0}
+@media(max-width:860px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv .w{grid-column:span 2}}
+@media(max-width:560px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{border-left:3px solid var(--sky);padding-left:8px}.kv small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
+.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.legend{display:inline-flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:400;color:var(--mut)}
+.comb{font-size:12px;font-weight:400;color:var(--mut);margin-left:auto}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px}
+.gs{margin:0 0 8px}
+.gs .meta{font-size:13px;display:flex;flex-wrap:wrap;gap:0 10px}
+details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 0 6px}
+.gbar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin-top:2px;background:var(--gry)}
+.gbar span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#0a2540}
+.gbar .r{color:#fff}
+.gd{margin-top:2px;font-size:12px}.gd summary{cursor:pointer;color:var(--mut);width:fit-content}
+.gd table{font-size:12px;width:auto;margin:4px 0 2px}.gd th,.gd td{padding:2px 8px;text-align:right;white-space:nowrap}.gd th:first-child,.gd td:first-child{text-align:left}
+.gd th i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+.empty{padding:40px 20px;text-align:center;color:var(--mut)}
+.dd td:first-child{font-weight:600;white-space:nowrap}.dd td[colspan]:first-child{font-weight:400;white-space:normal}
+.pcard{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--bg);font-size:13px}
+.prow{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;padding:4px 0;align-items:start}
+.prow>.k{color:var(--mut);font-size:12px;padding-top:2px}
+.ph{font-size:14px;font-weight:700;margin-bottom:2px}
+.pcourses{text-align:center;padding:8px 0 10px;border-bottom:1px solid var(--line)}
+.cnts{font-size:13px;margin:-2px 0 8px}
+.prow+.prow{border-top:1px solid var(--line)}
+@media(max-width:560px){.prow{grid-template-columns:minmax(0,1fr);gap:4px}}
+.cl{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;justify-self:start;white-space:nowrap}
+.cl.req{background:light-dark(#fff0f4,#3a1424);color:light-dark(#b0123f,#ff9ab6)}
+.cl.no{background:light-dark(#e6f8ec,#12301d);color:light-dark(#1d7a3e,#7fe0a0)}
+.cl.cond{background:light-dark(#fff6da,#3a3010);color:light-dark(#8a6a00,#f2c230)}
+.pcard.bl b{text-decoration:none}
+.expr{line-height:1.9}
+.cc{display:inline-block;font-size:12px;line-height:1.5;border-radius:6px;padding:0 6px;background:light-dark(#e3eef9,#1a3150);white-space:nowrap}
+button.cc{border:1px solid var(--pink);min-height:0;color:var(--pink);font-weight:600}
+.op{font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--mut);margin:0 3px}
+.nolist{color:var(--mut);font-style:italic}
+.progs{color:var(--mut);font-size:12px;padding-top:2px}.progs summary{cursor:pointer;width:fit-content}
+.progs mark{background:none;color:inherit;font-weight:700}
+button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--pink);text-decoration:underline;font-weight:600}
+
+.ptop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.cred{display:flex;gap:18px;flex-wrap:wrap;margin-right:auto}
+.cred div{font-size:13px;color:var(--mut)}.cred b{display:block;font-size:22px;line-height:1.1;color:var(--ink)}
+#msg{min-height:1.4em;font-size:13px;margin:0 0 6px}
+/* the week: days down, times across, after the institute's one-page slot pattern */
+.weekwrap{overflow-x:auto;margin:0 -2px 4px;padding:2px}
+.week{display:grid;grid-template-columns:44px 1fr repeat(6,minmax(0,.5fr)) 22px repeat(6,minmax(0,.5fr)) 1fr;grid-auto-rows:minmax(34px,auto);gap:3px;min-width:760px}
+.week .hd{font-size:11px;font-weight:600;color:var(--mut);text-align:center;align-self:end;padding-bottom:2px;line-height:1.2}
+.week .dy{font-size:12px;font-weight:600;display:flex;align-items:center;border-top:1px solid var(--line)}
+.week .lunch{grid-column:9;grid-row:2/12;writing-mode:vertical-rl;text-orientation:upright;font-size:10px;letter-spacing:.1em;color:var(--mut);display:flex;align-items:center;justify-content:center;background:var(--card);border-radius:6px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 5px;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;min-height:0}
+.cell.lab{border-style:dashed}
+.cell.opt:not(.on){opacity:.55}
+.cell.on{border-color:var(--pink)}
+.cell.bad{border:2px solid var(--red)}
+.cell .sl{font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px}
+.cell .sl i{font-style:normal;font-weight:400}
+.cell .cs{display:flex;flex-wrap:wrap;gap:2px}
+.tchip{font-size:11px;font-weight:600;line-height:1.5;border-radius:4px;padding:0 4px;background:light-dark(#e3eef9,#1a3150);white-space:nowrap}
+.tchip.lk{background:light-dark(#fde3ec,#4a1a2c)}
+.tchip.bad{background:var(--red);color:#fff}
+.tchip.hl{outline:2px solid var(--red)}
+.cell .more{font-size:10px;color:var(--mut)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
+.col.flash{outline:2px solid var(--pink);outline-offset:2px}
+.th{font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 6px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:70px;min-width:0}
+.col .when{font-size:11px;color:var(--mut);margin:-4px 0 6px}
+.col h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between}
+.alert{background:light-dark(#fff0f4,#3a1424);color:light-dark(#b0123f,#ff9ab6);border-radius:6px;font-size:12px;padding:4px 8px;margin-bottom:6px}
+.wc{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:5px;background:var(--bg);cursor:grab;font-size:13px}
+.wc.lk{border-color:var(--pink);cursor:default}
+.wc.bk{opacity:.7}.wc.bad{border:2px solid var(--red);opacity:1}.wc.hl{outline:2px solid var(--red);outline-offset:1px}
+.wc .cx{font-size:12px;color:var(--mut);margin-top:2px}.wc.bad .cx{color:var(--red)}.cred .red b{color:var(--red)}
+.wc.drag{opacity:.4}.wc.over{box-shadow:0 -3px 0 var(--pink)}
+.wc .acts{display:flex;gap:4px;margin-top:4px}
+.wc .acts button{min-height:26px;padding:1px 7px;font-size:12px}
+
+dialog{border:0;border-radius:14px;padding:16px 20px;max-width:min(720px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#0a254099}
+.pfopt{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:6px 0 10px;color:var(--mut);font-size:12px}
+.pfopt label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.pfopt input{min-height:0;margin:0;accent-color:var(--pink)}
+.pfc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--bg)}
+.pfch{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px}
+.pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+dialog h2{margin:0 0 6px;font-size:20px}
+dialog ol{padding-left:20px;margin:6px 0}dialog li{margin:3px 0}
+dialog textarea{width:100%;min-height:110px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:inherit}
+dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:160px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+.act{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:10px}
+#cpMsg,#akMsg{margin-right:auto;font-size:13px}
+
+/* ---- phones and small tablets ---- */
+@media (max-width:860px){
+  header{padding:10px 12px 8px}
+  header h1{font-size:22px}
+  #status{font-size:13px}
+  .bar{gap:6px}.bar button{flex:1 1 auto}
+  nav{padding:6px 8px 0}
+  nav button{flex:1;padding:9px 6px;font-size:14px}
+  main{padding:10px}
+  .fsel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fsel #fDept{grid-column:1/-1}
+  /* same scrollable table, fewer columns: code, course and instructor, credits, slot, last grades */
+  .row,.rhead{grid-template-columns:64px minmax(0,1fr) 26px 46px 58px;gap:6px;padding-left:10px;padding-right:10px}
+  .row>:is(:nth-child(3),:nth-child(4),:nth-child(7)),.rhead>:is(:nth-child(3),:nth-child(4),:nth-child(7)){display:none!important}
+  .row .mt{font-size:10px}
+  .rhead>:nth-child(5),.rhead>:nth-child(8){font-size:0}
+  .rhead>:nth-child(5)::after{content:"Cr";font-size:12px}.rhead>:nth-child(8)::after{content:"Grades";font-size:12px}
+  #vIns{grid-template-columns:minmax(0,1fr)}
+  #vIns .ileft{position:static}
+  #ilist{max-height:55vh!important}
+  .back{display:inline-block;margin:0 0 8px;font-size:13px}
+  #detail .blk.short{max-height:none}
+  .cred{gap:12px;width:100%}.cred b{font-size:20px}
+  .ptop button{flex:1 1 40%}
+  .wc .acts button{min-height:34px;padding:2px 10px;font-size:13px}
+  .wc .acts{flex-wrap:wrap}
+  .col:not(:has(.wc)){min-height:0}
+  dialog{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 16px);overflow:auto;padding:14px}
+  dialog .act{flex-wrap:wrap}
+}
+@media (pointer:coarse){
+  button,select,input[type=search]{min-height:40px}
+  input,select,textarea{font-size:16px}
+  button.pl,button.cc,button.lnk,.mine input{min-height:0}
+  .wc{cursor:default}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>IITB running courses</h1>
+  <div id="status">No data. Sync from ASC, then import the file.</div>
+  <div class="bar">
+    <button class="pri" id="bSync">Sync from ASC</button>
+    <button id="bImport">Import file</button>
+    <button id="bBl">Blacklist</button>
+    <input type="file" id="fData" accept=".json,application/json" hidden>
+  </div>
+</header>
+<nav role="tablist">
+  <button role="tab" id="tCourses" aria-selected="true">Courses</button>
+  <button role="tab" id="tIns" aria-selected="false">Instructors</button>
+  <button role="tab" id="tPlan" aria-selected="false">Timetable <span id="wlN"></span></button>
+  </nav>
+
+<main>
+<section id="vCourses">
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search code, name or instructor" aria-label="Search">
+    <div class="fsel">
+      <select id="fDept" aria-label="Department"><option value="">All departments</option></select>
+      <select id="fSlot" aria-label="Slot"><option value="">All slots</option></select>
+      <select id="fType" aria-label="Course type"><option value="">All types</option></select>
+    </div>
+    <details class="mine"><summary>My programme <span id="myProg" class="mut"></span></summary>
+      <p class="mut">Prerequisite rules for other programmes are folded away.</p>
+      <label><input type="checkbox" value="btech"> B.Tech.</label>
+      <label><input type="checkbox" value="ddbm"> Dual Degree (B.Tech. + M.Tech.)</label>
+      <label><input type="checkbox" value="bs"> B.S.</label>
+      <label><input type="checkbox" value="idddp"> IDDDP</label>
+      <label><input type="checkbox" value="dddp"> DDDP</label>
+      <label><input type="checkbox" value="other"> Other</label>
+    </details>
+    <div class="lhead"><p id="cnt" class="mut"></p><button id="bAsk" title="Send these courses and their grades to Claude">Ask Claude</button></div>
+  </div>
+  <div id="list"><div class="empty">Import a synced file to see courses.</div></div>
+  <div id="detail"><div class="blk full empty">Pick a course.</div></div>
+</section>
+
+<section id="vIns" hidden>
+  <div class="ileft">
+    <div class="filters">
+      <input id="iq" type="search" placeholder="Search instructor" aria-label="Search instructor">
+      <select id="iDept" aria-label="Department"><option value="">All departments</option></select>
+      <div class="lhead"><p id="icnt" class="mut"></p></div>
+    </div>
+    <div id="ilist"><div class="empty">Import a synced file to see instructors.</div></div>
+  </div>
+  <div id="pf" class="blk"><div class="empty">Pick an instructor to see their past grading.</div></div>
+</section>
+
+<section id="vPlan" hidden>
+  <div class="ptop">
+    <div class="cred">
+      <div><b id="cAll">0</b>credits listed</div>
+      <div><b id="cTop">0</b>top picks</div>
+      <div><b id="cLock">0</b>locked</div>
+      <div><b id="cClash">0</b>clashes</div>
+    </div>
+    <button id="bExp">Export Excel</button>
+    <button id="bImpX">Import Excel</button>
+    <input type="file" id="fX" accept=".xlsx,.xls,.csv" hidden>
+    <button id="bCopyT">Copy as table</button>
+    <button id="bClr">Clear</button>
+  </div>
+  <p id="msg" class="mut" role="status"></p>
+  <div id="grid"></div>
+  <p class="mut" style="font-size:12px">The week shows each slot's top picks; tap a slot to jump to its cards, or to browse its courses when it's empty. Drag cards, or use the arrows, to reorder within a slot. Locked (core) courses stay on top. Top picks counts the first course in each slot, plus a second if both are half-sem in opposite halves; the rest are backups. A red border means two top picks clash, or a locked course is pushed out. Hover a card to outline what it clashes with. Saved in this browser only, so export to keep a copy.</p>
+</section>
+</main>
+
+<dialog id="dSync">
+  <h2>Sync from ASC</h2>
+  <p class="mut">Runs in your browser with your ASC login. Nothing is sent elsewhere.</p>
+  <ol>
+    <li>Open <a href="https://asc.iitb.ac.in/acadmenu/index.jsp">asc.iitb.ac.in</a> and log in.</li>
+    <li>In the left menu, open Academic, All About Courses, Running Courses. ASC blocks the sync until you do.</li>
+    <li>Open the console (F12, then Console). Chrome may ask you to type <code>allow pasting</code> first.</li>
+    <li>Paste the script and press Enter. Progress prints in the console. A full sync takes a few minutes.</li>
+    <li>It downloads <code>asc-courses-….json</code> when done. Click <b>Import file</b> here.</li>
+  </ol>
+  <pre id="scr"></pre>
+  <div class="act"><span id="cpMsg" class="mut"></span><button id="bCopy" class="pri">Copy script</button><button id="bClose">Close</button></div>
+</dialog>
+
+<dialog id="dAsk">
+  <h2>Ask Claude</h2>
+  <p class="mut" id="akInfo"></p>
+  <textarea id="akQ" aria-label="Prompt"></textarea>
+  <ol class="mut" style="font-size:13px"><li>Copy and open Claude copies the prompt with the course data and opens a new chat.</li><li>If the chat box is empty, paste (Ctrl+V) and send.</li></ol>
+  <div class="act"><span id="akMsg" class="mut"></span><a id="akGo" hidden target="_blank" rel="noopener"></a><button id="bAkGo" class="pri">Copy and open Claude</button><button id="bAkClose">Close</button></div>
+</dialog>
+
+<dialog id="dBl">
+  <h2>Blacklist</h2>
+  <p class="mut">Courses your department won't count for credit. One code per line, e.g. EE 769. Saved in this browser.</p>
+  <textarea id="blQ" aria-label="Blacklisted course codes"></textarea>
+  <div class="act"><button id="bBlSave" class="pri">Save</button><button id="bBlClose">Close</button></div>
+</dialog>
+
+<!-- The ASC sync script. Shown in the dialog and copied from here; it never runs on this page. -->
+<script type="text/plain" id="syncSrc">/* IITB course viewer: ASC sync. Run in the DevTools console on any asc.iitb.ac.in page while logged in.
+   Pulls running courses, course details, past offerings and grading stats, then downloads asc-courses-YEAR-SEM.json. */
+(async () => {
+  const PAST_YEARS = 4;   // academic years of history to pull
+  const CONC = 8;         // parallel requests
+  // progress goes to the console, and to a box on the page when the page can show one (ASC's menu page is a frameset, which can't)
+  let ui = null;
+  if (document.body && document.body.tagName !== 'FRAMESET') {
+    ui = document.createElement('div');
+    ui.style.cssText = 'position:fixed;z-index:999999;right:16px;bottom:16px;background:#0a2540;color:#fff;font:14px/1.4 system-ui;padding:14px 18px;border-radius:10px;box-shadow:0 6px 24px #0006;max-width:360px';
+    document.body.appendChild(ui);
+  }
+  const say = (s, log = true) => { if (ui) ui.textContent = 'ASC sync: ' + s; if (log) console.log('ASC sync: ' + s); };
+  const P = (t) => new DOMParser().parseFromString(t, 'text/html');
+  const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const get = async (u, tries = 3) => {
+    for (let i = 0; i < tries; i++) {
+      try { const r = await fetch(u, { credentials: 'include' }); if (r.ok) return await r.text(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 500 * (i + 1)));
+    }
+    return '';
+  };
+  const pool = async (items, fn, label) => {
+    let done = 0, i = 0; const out = new Array(items.length);
+    const w = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); done++; if (done % 5 === 0 || done === items.length) say(`${label} ${done}/${items.length}`, done === items.length || done % Math.ceil(items.length / 10) === 0); } };
+    await Promise.all(Array.from({ length: CONC }, w));
+    return out;
+  };
+
+  // 1. departments and current semester
+  say('reading department list…');
+  const allD = P(await get('/academic/utility/allDept.jsp'));
+  const m = allD.body.textContent.match(/Running courses for year (\d{4})-\d{4} and semester (\d)/);
+  if (!m || !allD.querySelector('a[href*="RunningCourses"]')) { say('could not read the department list. Log in, open Academic > All About Courses > Running Courses in the menu, then run this again.'); return; }
+  const CUR = { year: +m[1], sem: +m[2] };
+  const depts = [...allD.querySelectorAll('a[href*="RunningCourses"]')].map(a => {
+    const tr = a.closest('tr'); const cells = tr ? [...tr.cells].map(txt) : [];
+    return { prefix: txt(a), name: cells.find(c => c && c !== txt(a) && !/^\d+$/.test(c)) || '' };
+  });
+
+  // parse one RunningCourses page into rows
+  const parseRunning = (html) => {
+    const d = P(html);
+    // the course table is the one whose own header row has a Course Code and a Slot cell (restriction tables nested in it have no Slot)
+    const hr = [...d.querySelectorAll('tr')].find(r => r.cells.length >= 8 && [...r.cells].some(c => /Course Code/i.test(txt(c))) && [...r.cells].some(c => /^Slot/i.test(txt(c))));
+    if (!hr) return [];
+    const rows = [...hr.closest('table').rows], hi = rows.indexOf(hr);
+    const H = [...hr.cells].map(txt);
+    const col = (re) => H.findIndex(h => re.test(h));
+    const C = { code: col(/Course Code/i), name: col(/Course Name/i), type: col(/^Course Type/i), cat: col(/category/i),
+      ins: col(/Instructor/i), venue: col(/Venue/i), slot: col(/^Slot/i), div: col(/Division$/i), lim: col(/Limit/i), res: col(/Restriction/i),
+      ddef: col(/Division\s*Definition/i), pre: col(/Pre.?req/i) };
+    const out = [];
+    for (const r of rows.slice(hi + 1)) {
+      const c = r.cells; if (!c[C.code]) continue;
+      const code = txt(c[C.code]); if (!/^[A-Z]{2,4}\s?\d/.test(code)) continue;
+      let slot = '', times = [];
+      const slotCell = c[C.slot];
+      if (slotCell) {   // "slot <hr> time<br>time…"; lab slots read "L" with "-L1-" in the times
+        const parts = slotCell.innerHTML.split(/<hr\s*\/?>/i);
+        slot = P(parts[0]).body.textContent.trim();
+        times = (parts[1] ? P(parts[1].replace(/<br\s*\/?>/gi, '\n')).body.textContent : '').split('\n').map(s => s.trim()).filter(Boolean);
+        if (slot === 'L') { const lm = times.join(' ').match(/-(L[0-9A-Z]+)-/); if (lm) slot = lm[1]; }
+      }
+      const ins = c[C.ins] ? c[C.ins].innerHTML.split(/<br\s*\/?>/i).map(s => P(s).body.textContent.replace(/^\s*[A-Z]{0,2}\s*-\s*/, '').replace(/^[\s\-–]+/, '').trim()).filter(s => /[a-z]/i.test(s)) : [];
+      let restr = [];
+      if (C.res >= 0 && c[C.res]) {
+        restr = [...c[C.res].querySelectorAll('tr')].map(t => [...t.cells].map(txt)).filter(a => a.length >= 5 && a[0] && !/Course Code/i.test(a[0]))
+          .map(a => ({ batch: a[1], dept: a[2], program: a[3], allowed: a[4], override: a[5] || '' }));
+      }
+      const det = c[C.code].querySelector('a[href*="crsedetail"]') || r.querySelector('a[href*="crsedetail"]');
+      // "Division Definition" cell: its "View" link (javascript:show1(n)) only unhides a div in the same cell,
+      // so the definition is already here: keep the rows of that div's innermost tables, minus the "Section Detail for Course" title
+      let ddef = null;
+      const dv = C.ddef >= 0 && c[C.ddef] ? c[C.ddef].querySelector('div.placea, div[id*="place"]') : null;
+      if (dv) {
+        const dr = [...dv.querySelectorAll('table')].filter(t => !t.querySelector('table'))
+          .flatMap(t => [...t.rows].map(x => [...x.cells].map(txt))).filter(a => a.some(Boolean) && !/^Section Detail for Course/i.test(a.join(' ')));
+        if (dr.length) ddef = { rows: dr };
+      }
+      const when = C.venue >= 0 && c[C.venue] ? txt(c[C.venue]) : '';   // venue cell ends with FullSemester, FirstHalf or SecondHalf
+      const half = /First\s*Half/i.test(when) ? '1' : /Second\s*Half/i.test(when) ? '2' : '';
+      out.push({ code: code.replace(/\s+/g, ' '), name: txt(c[C.name]), type: txt(c[C.type]), cat: C.cat >= 0 ? txt(c[C.cat]) : '',
+        ins, venue: C.venue >= 0 && c[C.venue] ? P(c[C.venue].innerHTML.split(/<br\s*\/?>/i)[0]).body.textContent.replace(/\s+/g, ' ').replace(/^\s*Class Room\s*:\s*/i, '').trim() : '', slot, times, div: C.div >= 0 ? txt(c[C.div]) : '', limit: C.lim >= 0 ? txt(c[C.lim]) : '',
+        restr, half, det: det ? new URL(det.getAttribute('href'), location.origin + '/academic/utility/').href : '', ddef,
+        pre: C.pre >= 0 && c[C.pre] ? txt(c[C.pre]).replace(/^none listed$/i, '') : '' });
+    }
+    return out;
+  };
+  const runUrl = (dp, y, s) => `/academic/utility/RunningCourses.jsp?deptcd=${encodeURIComponent(dp)}&year=${y}&semester=${s}`;
+
+  // 2. current running courses, one entry per course with its sections.
+  // Division "M" is ASC's minor version of a course (same code, often a different slot or prof): it gets its own entry "CODE (M)".
+  const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');   // prof names compare lowercased, punctuation stripped
+  const keyOf = (code, div) => div === 'M' ? `${code} (M)` : code;
+  const cur = await pool(depts, async d => ({ d, rows: parseRunning(await get(runUrl(d.prefix, CUR.year, CUR.sem))) }), 'current courses');
+  const courses = {};
+  for (const { d, rows } of cur) for (const r of rows) {
+    const k = keyOf(r.code, r.div);
+    const c = courses[k] || (courses[k] = { code: k, ...(k !== r.code && { base: r.code, minor: true }), dept: d.prefix.split(',')[0], deptName: d.name, name: r.name, type: r.type, cat: r.cat, restr: r.restr, det: r.det, sections: [] });
+    if (!c.restr.length && r.restr.length) c.restr = r.restr;
+    if (!c.det && r.det) c.det = r.det;
+    if (!c.prereq && r.pre) c.prereq = r.pre;
+    // a course listed under two departments (e.g. GP courses) shows up on both pages; keep each section once
+    if (!c.sections.some(s => s.div === r.div && s.slot === r.slot && s.ins.map(norm).join() === r.ins.map(norm).join()))
+      c.sections.push({ div: r.div, slot: r.slot, ins: r.ins, venue: r.venue, times: r.times, limit: r.limit, half: r.half, ...(r.ddef && { divDef: r.ddef }) });
+  }
+  const codes = Object.keys(courses);
+  say(`${Object.values(courses).flatMap(c => c.sections).filter(s => s.divDef).length} sections have a division definition.`);
+
+  // 2c. prerequisite sheet (/academic/Prereq/): one server-rendered table of every rule; DataTables only pages it in the browser.
+  // Stored as { fetchedAt, progs: [programme names], rules: { CODE-without-spaces: [{ t: p|e, x: course expression, d: departments, c: consent, p | px: programme indexes }] } }
+  say('reading prerequisites…');
+  let prereq = null;
+  {
+    const d = P(await get('/academic/Prereq/'));
+    const hr = [...d.querySelectorAll('tr')].find(r => /Course\s*Code/i.test(txt(r)) && /Consent/i.test(txt(r)));
+    if (hr) {
+      const H = [...hr.cells].map(txt), col = re => H.findIndex(h => re.test(h));
+      const C = { code: col(/Course\s*Code/i), type: col(/^Type/i), x: col(/^Courses/i), d: col(/Department/i), p: col(/program/i), c: col(/Consent/i) };
+      const raw = [];
+      for (const r of hr.closest('table').querySelectorAll('tr')) {
+        const c = r.cells; if (!c[C.code] || c[C.code].tagName === 'TH') continue;
+        const code = txt(c[C.code]); if (!/^[A-Z]{2,4}\s?\d/.test(code)) continue;
+        const progs = c[C.p] ? c[C.p].innerHTML.split(/<br\s*\/?>/i).map(s => P(s).body.textContent.replace(/\s+/g, ' ').replace(/^\s*-\s*/, '').trim()).filter(Boolean) : [];
+        const x = (txt(c[C.x]).replace(/\s+/g, '').match(/\(|\)|AND|OR|[A-Z]{2,4}\d{3,4}/g) || []).join(' ');
+        raw.push({ k: code.replace(/\s+/g, ''), t: /equiv/i.test(txt(c[C.type])) ? 'e' : 'p', x, d: txt(c[C.d]), c: txt(c[C.c]), progs });
+      }
+      const freq = {}; for (const r of raw) for (const p of r.progs) freq[p] = (freq[p] || 0) + 1;
+      const progs = Object.keys(freq).sort((a, b) => freq[b] - freq[a]), ix = Object.fromEntries(progs.map((p, i) => [p, i]));
+      const rules = {};
+      for (const r of raw) {
+        const ps = [...new Set(r.progs.map(p => ix[p]))].sort((a, b) => a - b), rule = { t: r.t, x: r.x, d: r.d, c: r.c };
+        if (ps.length > progs.length / 2) rule.px = progs.map((_, i) => i).filter(i => !ps.includes(i)); else rule.p = ps;
+        (rules[r.k] ||= []).push(rule);
+      }
+      if (raw.length) prereq = { fetchedAt: new Date().toISOString(), progs, rules };
+      say(`prerequisites: ${raw.length} rules for ${Object.keys(rules).length} courses.`);
+    } else say('could not read the prerequisite page; the viewer will use its built-in copy.');
+  }
+
+  // 3. course details: credits, L-T-P, half semester, description (ASC has no prerequisites field)
+  await pool(codes, async k => {
+    const c = courses[k]; const url = c.det; delete c.det; if (!url) return;
+    const f = {};
+    for (const tr of P(await get(url)).querySelectorAll('tr')) { const a = [...tr.cells].map(txt); if (a.length >= 2) f[a[0]] = a[1]; }
+    c.credits = parseFloat(f['Total Credits']) || 0;
+    c.ltp = [f['Lecture'], f['Tutorial'], f['Practical']].map(x => String(parseFloat(x) || 0)).join('-');
+    c.half = f['Half Semester'] === 'Y';
+    c.desc = (f['Description'] || '').slice(0, 900);
+    const pre = Object.keys(f).find(x => /pre.?req/i.test(x));
+    if (pre && f[pre]) c.prereq = f[pre];
+    c.prereq ||= '';
+  }, 'course details');
+
+  // 4. past offerings of every course (running now or not): slot and instructors per division
+  const sems = [];
+  for (let y = CUR.year - PAST_YEARS; y <= CUR.year; y++) for (const s of [1, 2]) if (y < CUR.year || s < CUR.sem) sems.push({ y, s });
+  const jobs = []; for (const sm of sems) for (const d of depts) jobs.push({ sm, d });
+  const past = {}; // base code -> "y-s" -> div -> { slot, ins }; the M division is kept under "M"
+  const meta = {}; // base code -> { name, type, dept, y, s } from its latest past listing, for courses not running now
+  await pool(jobs, async ({ sm, d }) => {
+    for (const r of parseRunning(await get(runUrl(d.prefix, sm.y, sm.s)))) {
+      const mt = meta[r.code];
+      if (!mt || sm.y * 10 + sm.s > mt.y * 10 + mt.s) meta[r.code] = { name: r.name, type: r.type, dept: d.prefix.split(',')[0], deptName: d.name, y: sm.y, s: sm.s };
+      const o = ((past[r.code] ||= {})[`${sm.y}-${sm.s}`] ||= {});
+      o[r.div || '-'] = { slot: r.slot, ins: r.ins };
+    }
+  }, 'past offerings');
+
+  // 5. grading stats for each past offering, one entry per section
+  const old = {}; // courses with past grades that don't run this semester
+  const gj = []; for (const k of Object.keys(past)) for (const ys of Object.keys(past[k])) gj.push({ k, ys });
+  await pool(gj, async ({ k, ys }) => {
+    const [y, s] = ys.split('-');
+    const d = P(await get(`/academic/Grading/statistics/gradstatforcrse.jsp?year=${y}&semester=${s}&txtcrsecode=${encodeURIComponent(k.replace(/\s+/g, ''))}&submit=Submit`));
+    const secs = [];
+    for (const tb of d.querySelectorAll('table')) {
+      const rows = [...tb.rows].map(r => [...r.cells].map(txt));
+      if (rows.length < 2 || rows[0].length !== 2) continue;
+      const hm = rows[0][0].match(/Given for\s*(?:section\s+(\S+))?\s*are/i); if (!hm) continue;
+      const g = {}; for (const [a, b] of rows.slice(1)) if (a !== 'Total' && /^\d+$/.test(b)) g[a || '(blank)'] = +b;   // ASC counts some students with no grade letter
+      secs.push({ div: hm[1] || '', g });
+    }
+    if (!secs.length) return;
+    if (!Object.keys(past[k][ys]).some(dv => dv !== 'M')) for (const x of secs) if (!x.div) x.div = 'M';   // a term where only the M version ran
+    // slot and prof of each graded section, from that term's running-courses rows.
+    // A division with none listed (often "M" in past terms) takes them from the regular divisions when those all agree.
+    const ofr = past[k][ys], main = Object.entries(ofr).filter(([dv]) => dv !== 'M').map(e => e[1]);
+    const only = main.length === 1 ? main[0] : null;
+    const taught = main.filter(o => o.ins.length);
+    const same = (f) => taught.length && taught.every(o => f(o) === f(taught[0]));
+    const info = (div) => {
+      const o = ofr[div || '-'] || ofr[div] || (div === 'M' ? null : only) || {};
+      if ((o.ins && o.ins.length) || !same(o => o.ins.map(norm).join('|'))) return o;
+      return { slot: o.slot || (same(o => o.slot) ? taught[0].slot : ''), ins: taught[0].ins };
+    };
+    // the "section M" table goes to the M course, the rest to the regular one; courses not running now go to pastCourses
+    for (const mk of [false, true]) {
+      const key = keyOf(k, mk ? 'M' : ''), part = secs.filter(x => (x.div === 'M') === mk);
+      if (!part.length) continue;
+      const m0 = meta[k] || {};
+      const c = courses[key] || old[key] || (old[key] = { code: key, ...(mk && { base: k, minor: true }), dept: m0.dept || '', deptName: m0.deptName || '', name: m0.name || '', type: m0.type || '' });
+      if (c && part.length) (c.history ||= []).push({ y: +y, s: +s, sections: part.map(x => ({ ...x, slot: info(x.div).slot || '', ins: info(x.div).ins || [] })) });
+    }
+  }, 'grading stats');
+  for (const c of [...Object.values(courses), ...Object.values(old)]) if (c.history) c.history.sort((a, b) => b.y - a.y || b.s - a.s);
+
+  const data = { version: 1, syncedAt: new Date().toISOString(), current: CUR, depts, courses: Object.values(courses), pastCourses: Object.values(old), ...(prereq && { prereq }) };
+  window.__ascData = data;
+  if (window.__ascNoDownload) { say(`done, ${codes.length} courses.`); return data; }
+  say(`${Object.keys(old).length} past courses not running now also have grades.`);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = `asc-courses-${CUR.year}-${CUR.sem}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  say(`done, ${codes.length} courses. File downloaded; import it in the viewer.`);
+  if (ui) setTimeout(() => ui.remove(), 15000);
+})();
+'ASC sync started. Progress shows below; the file downloads when it finishes.';
+</script>
+
+<!-- Fallback prerequisite rules, parsed from a PDF of ASC's prerequisite page (12 Dec 2026), used when the synced file has none. progs: programme names; rules: code without spaces -> [{t: p|e, x: course expression, d: department scope, c: instructor consent, p: programme indexes | px: all programmes except these}] -->
+<script type="application/json" id="preData">{"src":"Prerequisite sheet, ASC, 12 Dec 2026","progs":["B.Tech.","Dual Degree (B.Tech. + M.Tech.)","B.S.","M.Tech.","Integrated M.Sc. (5-Year)","Ph.D.","Dual Degree (M.Sc. + M.Tech.)","Preparatory Course","Dual Degree (M.Sc. + Ph.D.)","Dual Degree (M.Tech. + Ph.D.)","M.Sc.","M.Tech. (Exit Degree)","Dual Degree (M.Phil. + Ph.D.)","IDDDP","M.S. (Exit Degree)","M.Phil.","M.S. by Research (Exit degree)","B.S.+ M.Sc. Dual Degree","Visiting Students","M.Des.","M.Phil. (Exit Degree)","P.G.D.I.I.T (Exit Degree)","EMBA","MBA","B.Des.","Dual Degree (B.Des. + M.Des.)","Dual Degree (M.Sc. + M.Phil.)","Master of Public Policy","Dual Degree (M.A. + Ph.D.)","M-UDE","B.Sc. (3-year)","M.S. by Research","Bachelor of Design (3-year)","B. A. (3-year)","Dual Degree (MPP + Ph.D.)","Master in Development Practice","Dual Degree (M.Tech. + M.S. by Research)","M.Sc. (Exit Degree)","M.A. by Research","M.A. (Exit degree)","Dual Degree (M.Sc.+ M.S. by Research)","M.A. by Research (Exit degree)","Dual Degree (M.S. by Research + Ph.D.)","M.Des. by Research","M.A.","Postgraduate Diploma(PGD-Exit)","Dual Degree (B.Tech. + M.Sc.)","DDDP","Early Induction Program"],"rules":{"AE102":[{"t":"e","x":"AE248","d":"All Department","c":"Not Required","p":[0,1,3,5,9,13,36]}],"AE152":[{"t":"e","x":"AE153 OR AE705","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE153":[{"t":"e","x":"AE152 OR AE705","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE223":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,47]}],"AE225":[{"t":"e","x":"ME219","d":"All Department","c":"Not Required","p":[0,1]}],"AE233":[{"t":"p","x":"AE308 OR EE302","d":"All Department","c":"Not Required","p":[0,1]}],"AE234":[{"t":"e","x":"AE711","d":"All Department","c":"Required","p":[0,1,3]},{"t":"p","x":"AE223 OR ME209","d":"All Department","c":"Required","p":[0,1]}],"AE236":[{"t":"p","x":"AE225 OR ME219","d":"All Department","c":"Not Required","p":[0,1]},{"t":"e","x":"AE616 OR ME678","d":"All Department","c":"Not Required","p":[0,1]}],"AE238":[{"t":"p","x":"AE227 OR ME201 OR ME223","d":"All Department","c":"Not Required","p":[0,1]}],"AE244":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"AE248":[{"t":"e","x":"AE102","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE305":[{"t":"p","x":"AE152 OR AE153 OR AE705","d":"All Department","c":"Required","p":[0,1]},{"t":"e","x":"AE717","d":"All Department","c":"Required","p":[0,1,3]}],"AE308":[{"t":"e","x":"AE775","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE312":[{"t":"p","x":"AE225 AND AE236 AND AE333","d":"All Department","c":"Not Required","p":[0,1]}],"AE314":[{"t":"p","x":"( AE227 OR ME201 ) AND AE238","d":"All Department","c":"Not Required","p":[0,1]}],"AE316":[{"t":"p","x":"( AE225 OR ME219 ) AND AE234","d":"All Department","c":"Not Required","p":[0,1]}],"AE320":[{"t":"p","x":"( AE225 OR ME219 ) AND AE236","d":"All Department","c":"Not Required","p":[0,1]}],"AE326":[{"t":"p","x":"AE227 OR ME201 OR MM203","d":"Other than Self Department","c":"Not Required","p":[0,1]},{"t":"e","x":"AE715 OR CE462","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE330":[{"t":"e","x":"AE708","d":"All Department","c":"Not Required","p":[0,1,3]},{"t":"p","x":"AE223 AND AE236","d":"All Department","c":"Required","p":[0,1]}],"AE332":[{"t":"e","x":"AE714","d":"All Department","c":"Not Required","p":[0,1,3]},{"t":"p","x":"AE152 OR AE153 OR AE705","d":"All Department","c":"Not Required","p":[0,1]}],"AE333":[{"t":"p","x":"( AE152 OR AE153 OR AE705 ) AND ( AE225 OR ME219 )","d":"All Department","c":"Not Required","p":[0,1]},{"t":"e","x":"AE707","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE341":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,13]}],"AE410":[{"t":"e","x":"AE641","d":"All Department","c":"Not Required","p":[0,1,3,9]}],"AE411":[{"t":"p","x":"AE308","d":"All Department","c":"Not Required","p":[0,1]}],"AE417":[{"t":"p","x":"AE332","d":"All Department","c":"Not Required","p":[0,1]}],"AE427":[{"t":"p","x":"AE308","d":"All Department","c":"Not Required","p":[0,1]}],"AE429":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"AE454":[{"t":"e","x":"AE777","d":"All Department","c":"Not Required","p":[0,1,3,5,9]}],"AE455":[{"t":"p","x":"AE238","d":"All Department","c":"Not Required","p":[0,1]}],"AE501":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE503":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE616":[{"t":"e","x":"AE236 OR ME678","d":"All Department","c":"Not Required","p":[0,1,3]},{"t":"e","x":"AE339","d":"All Department","c":"Required","p":[0,1]}],"AE619":[{"t":"e","x":"ME670 OR SC602 OR CL714 OR EE613","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE624":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"AE626":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE649":[{"t":"e","x":"CE620 OR ME613","d":"All Department","c":"Required","p":[0,1,3]},{"t":"p","x":"AE227 OR ME201 OR MM203","d":"All Department","c":"Required","p":[0,1]}],"AE651":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE653":[{"t":"e","x":"CL602 OR ME673","d":"All Department","c":"Required","p":[3]}],"AE656":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE660":[{"t":"e","x":"ME6118","d":"All Department","c":"Not Required","p":[3]}],"AE662":[{"t":"e","x":"EE622 OR SC604","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE664":[{"t":"e","x":"AE488","d":"All Department","c":"Not Required","p":[0,1,3,5,9]}],"AE665":[{"t":"p","x":"AE332 OR AE714","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE681":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"AE683":[{"t":"e","x":"ME651","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE686":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"AE688":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5,9,47]}],"AE690":[{"t":"p","x":"( AE308 OR AE775 ) AND AE695","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE695":[{"t":"p","x":"MA106 OR MA110","d":"All Department","c":"Required","p":[0,1,47]}],"AE700":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE702":[{"t":"p","x":"AE305 OR AE717 OR AE341","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE705":[{"t":"e","x":"AE152 OR AE153","d":"All Department","c":"Not Required","px":[]}],"AE707":[{"t":"e","x":"AE333 OR AE244","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE708":[{"t":"e","x":"AE330","d":"All Department","c":"Not Required","p":[0,1,3,5,6,9,13,36]}],"AE711":[{"t":"e","x":"AE234","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE714":[{"t":"e","x":"AE332","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE715":[{"t":"e","x":"AE326 OR CE462","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE717":[{"t":"e","x":"AE305","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE718":[{"t":"e","x":"ME783","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE720":[{"t":"p","x":"( AE339 OR AE616 ) AND AE706","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE724":[{"t":"p","x":"AE225 OR ME219","d":"All Department","c":"Not Required","p":[0,1]}],"AE726":[{"t":"p","x":"AE223 OR ME209","d":"All Department","c":"Not Required","p":[0,1]},{"t":"e","x":"ME663","d":"All Department","c":"Not Required","p":[0,1,3,5,6,9]}],"AE733":[{"t":"p","x":"AE227 OR CE203 OR ME223","d":"All Department","c":"Not Required","p":[0,1]}],"AE736":[{"t":"p","x":"AE678","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE755":[{"t":"e","x":"CE771 OR CL603 OR ME782","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE775":[{"t":"e","x":"AE308","d":"All Department","c":"Not Required","p":[0,1,3]}],"AE777":[{"t":"e","x":"ME621","d":"All Department","c":"Not Required","p":[0,1,3]},{"t":"e","x":"AE454","d":"All Department","c":"Not Required","p":[0,1,3,5,9]}],"AE780":[{"t":"e","x":"ME415","d":"All Department","c":"Not Required","p":[0,1,3]},{"t":"p","x":"AE726 OR ME663","d":"All Department","c":"Not Required","p":[0,1]}],"AE6103":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"AE6108":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"BB400":[{"t":"p","x":"BB101","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"BB403":[{"t":"p","x":"BB401","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"BB404":[{"t":"p","x":"BB101 OR BS409","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"BB405":[{"t":"p","x":"BB101","d":"Other than Self Department","c":"Required","px":[44,45,46,47,48]}],"BB414":[{"t":"p","x":"BB101","d":"Other than Self Department","c":"Not Required","px":[45,46,47,48]}],"BB415":[{"t":"p","x":"BB101","d":"Other than Self Department","c":"Required","px":[48]}],"BB427":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"BB503":[{"t":"p","x":"BB405","d":"Other than Self Department","c":"Not Required","p":[0,1,2,4,6,7,24]},{"t":"p","x":"BB101","d":"All Department","c":"Required","p":[7]}],"BB507":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]}],"BB623":[{"t":"p","x":"BB524","d":"All Department","c":"Not Required","p":[3]},{"t":"p","x":"BB101 OR BB411","d":"All Department","c":"Not Required","p":[0]}],"BB638":[{"t":"p","x":"BB101","d":"Other than Self Department","c":"Not Required","px":[5,44,45,46,47,48]}],"BB647":[{"t":"p","x":"BB101","d":"Other than Self Department","c":"Not Required","px":[44,45,46,47,48]}],"BB667":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"BB674":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"BB899":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[2,33,48]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"BS400":[{"t":"p","x":"BT251","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"BS402":[{"t":"p","x":"BT251","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"BS404":[{"t":"p","x":"BT251","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"BS600":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"BT251","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"BS602":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"BS608":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"BT808":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"CE201":[{"t":"p","x":"CE102","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0]}],"CE330":[{"t":"p","x":"CE323","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]},{"t":"p","x":"CE323","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0]}],"CE333":[{"t":"p","x":"CE236","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0]}],"CE348":[{"t":"p","x":"CE203","d":"All Department","c":"Required","px":[]}],"CE403":[{"t":"p","x":"CE337","d":"Self Department (Department offering this Course)","c":"Required","p":[0]}],"CE420":[{"t":"p","x":"CE209","d":"All Department","c":"Not Required","p":[0]}],"CE433":[{"t":"p","x":"CE207 AND CE242 AND CE343","d":"All Department","c":"Not Required","p":[0]}],"CE434":[{"t":"p","x":"CE415","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"CE415","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"CE469":[{"t":"p","x":"CE221","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]}],"CE492":[{"t":"p","x":"CE236 AND CE333","d":"All Department","c":"Not Required","px":[]}],"CE603":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0]}],"CE605":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5]}],"CE607":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE610":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0]}],"CE623":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0]}],"CE639":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]}],"CE645":[{"t":"p","x":"CE236 AND","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE648":[{"t":"p","x":"CE236 AND CE333","d":"All Department","c":"Required","p":[0,2,7,13,17,24,25,30,32,33,46,48]}],"CE651":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0]}],"CE654":[{"t":"p","x":"CE343","d":"All Department","c":"Required","p":[0]}],"CE657":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[0,1,3,5,9,11,13,14,16,21,31]}],"CE658":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,30]}],"CE659":[{"t":"p","x":"CE204 AND CE216 AND CE630 AND CE701","d":"All Department","c":"Required","p":[0,1,2,13,17,24,25,30,32,33,46,48]}],"CE660":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,4,17,24,25,30,32,33]}],"CE676":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,13,17,25,30,32,33,46]}],"CE677":[{"t":"p","x":"CE333","d":"All Department","c":"Required","p":[0,2,13,17,24,25,30,32,33,46,48]}],"CE680":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,13,17,25,30,32,33,46]}],"CE681":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE684":[{"t":"p","x":"CE236 AND CE333","d":"All Department","c":"Required","p":[0,1,2,13,17,25,30,32,33,46]}],"CE706":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,13,17,24,25,30,32,33,46]}],"CE707":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,7,13,17,24,25,30,32,33,46,48]}],"CE708":[{"t":"p","x":"CE207 AND CE680","d":"All Department","c":"Required","p":[0,1,2,7,13,17,24,25,30,32,33,46,48]}],"CE710":[{"t":"p","x":"CE701 AND CE630","d":"All Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"CE714":[{"t":"p","x":"CE763","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"CE722":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,17,30,32,33]}],"CE723":[{"t":"p","x":"CE482","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE727":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[0,1,3,5,9,11,13,14,16,21,31]}],"CE729":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE740":[{"t":"p","x":"CE244","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0]}],"CE742":[{"t":"p","x":"CE310 OR CE244","d":"All Department","c":"Required","p":[0]}],"CE743":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,7,13,17,24,25,30,32,33,46]}],"CE751":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,17,24,30,32,33]}],"CE754":[{"t":"p","x":"CE310","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"CE755":[{"t":"p","x":"CE236 AND CE333","d":"All Department","c":"Required","p":[0,1,2,13,17,24,25,30,32,33,46,48]}],"CE757":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,13,17,24,25,30,32,33,46]}],"CE764":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,4,7,13,17,25,30,32,33,46]}],"CE768":[{"t":"p","x":"CE207 AND CE242","d":"All Department","c":"Required","p":[0]}],"CE769":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,13,17,24,25,30,32,33,46]}],"CE770":[{"t":"p","x":"CE207 OR CE680 OR CE769","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE771":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,39,40,41,42,43,44,45,46,47,48]}],"CE772":[{"t":"p","x":"CE742","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE773":[{"t":"p","x":"CE244","d":"All Department","c":"Required","p":[0]}],"CE774":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE780":[{"t":"p","x":"CE751","d":"All Department","c":"Required","p":[0,1,2,13,17,24,25,30,32,33,46,48]}],"CE6103":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CE6104":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,7,13,17,30,32,33,46]}],"CH401":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[48]}],"CH404":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[5,8,46,47,48]}],"CH405":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[48]}],"CH406":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[5,8,46,47,48]}],"CH410":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[5,8,9,42]}],"CH425":[{"t":"e","x":"CH111","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46]}],"CH442":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[]}],"CH507":[{"t":"p","x":"CH401","d":"Other than Self Department","c":"Not Required","px":[48]}],"CH521":[{"t":"p","x":"CH110","d":"Other than Self Department","c":"Not Required","px":[48]}],"CH546":[{"t":"e","x":"CH304","d":"All Department","c":"Not Required","px":[48]}],"CH547":[{"t":"p","x":"CH111","d":"Other than Self Department","c":"Not Required","px":[5,8,9,12,28,34,40,41,42,47,48]}],"CH588":[{"t":"p","x":"CH401","d":"Other than Self Department","c":"Not Required","px":[5]}],"CL250":[{"t":"p","x":"CL255","d":"All Department","c":"Not Required","px":[13,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"CL260":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5,6,8,9,11,36,37,40]}],"CL308":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"CL325":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"CL429":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5,6,11,37]}],"CL437":[{"t":"p","x":"CL452","d":"All Department","c":"Not Required","p":[0]}],"CL461":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"CL469":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"CL501":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL603":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"CL608":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"CL611":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL613":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"CL618":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL625":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CL644":[{"t":"p","x":"CL420 OR CL659","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"CL420 OR CL659","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"CL651":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"CL653":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"CL656":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"CL657":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5,6,8,9,11,16,36,37]}],"CL664":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0]}],"CL665":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL669":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"CL671":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CL672":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"CL673":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"CL674":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL677":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,4,5,9,10,11,12,14,16,17,31,36,39,40]}],"CL678":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,8,9,10,11,16,17,31,34,36,37,40]}],"CL683":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"CL684":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL685":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"CL686":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,4,5,6,9,10,11,12,17,30,31,36,37,40]}],"CL688":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL706":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"CL713":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"CL714":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"CL715":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"CL717":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5,9,11,36]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,4,5,6,9,10,11,12,16,17,31,34,36,37,40]}],"CL718":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CL720":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"CL722":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","px":[46,47,48]}],"CL726":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,4,5,8,9,10,11,14,16,31,34,36,37,40]}],"CL3616":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"CL6001":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"CL6004":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CL6006":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM501":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"CM503":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"CM504":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"CM507":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM617":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM618":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM619":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM621":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM704":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CM801":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[5,8,9,12,16,28,31,34,38,40,41,42,46,47,48]}],"CM899":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"CS108":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS213":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS215":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS217":[{"t":"p","x":"CS101 AND CS215","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS218":[{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS228":[{"t":"p","x":"CS105","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]}],"CS230":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS231":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS232":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS234":[{"t":"p","x":"CS230 AND CS213","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]}],"CS236":[{"t":"p","x":"CS231 AND CS293","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]}],"CS240":[{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]}],"CS293":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS306":[{"t":"p","x":"CS293","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS310":[{"t":"p","x":"CS228","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]},{"t":"p","x":"CS105 OR CS207","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS317":[{"t":"p","x":"CS213","d":"Other than Self Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"CS320":[{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS339":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS347":[{"t":"p","x":"CS101 AND ( CS213 OR IE203 )","d":"Other than Self Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"CS348":[{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]},{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS349":[{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS355":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS357":[{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]}],"CS378":[{"t":"p","x":"CS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1]},{"t":"p","x":"CS213","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]}],"CS385":[{"t":"p","x":"CS396","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0]}],"CS409":[{"t":"p","x":"CS105","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0,1]}],"CS416":[{"t":"p","x":"CS224","d":"Other than Self Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46]}],"CS485":[{"t":"p","x":"CS490","d":"Other than Self Department","c":"Not Required","px":[46,47,48]}],"CS496":[{"t":"p","x":"CS490 OR CS492","d":"All Department","c":"Not Required","px":[46,47,48]}],"CS614":[{"t":"p","x":"CS302 OR CS320","d":"Self Department (Department offering this Course)","c":"Conditional","px":[]}],"CS620":[{"t":"p","x":"CS725 OR CS337 OR CS6013","d":"All Department","c":"Conditional","px":[]}],"CS631":[{"t":"p","x":"CS317","d":"Other than Self Department","c":"Not Required","p":[0,1,2]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[3,5]}],"CS632":[{"t":"p","x":"CS317","d":"All Department","c":"Not Required","p":[0,1,8,13]}],"CS721":[{"t":"p","x":"CS105","d":"All Department","c":"Conditional","p":[0,1,2,4,7,13,17,24,25,30,32,33,46]}],"CS728":[{"t":"e","x":"CS6101","d":"All Department","c":"Conditional","px":[]}],"CS736":[{"t":"p","x":"CS217 OR CS725 OR EE353 OR EE769 OR IE206","d":"All Department","c":"Conditional","px":[]}],"CS758":[{"t":"e","x":"CS409 OR CS6011","d":"All Department","c":"Conditional","px":[]}],"CS761":[{"t":"p","x":"CS601 OR ( CS105 AND CS213 )","d":"All Department","c":"Conditional","px":[]}],"CS763":[{"t":"p","x":"CS675 OR CS663 OR EE610 OR CS740 OR CS6012","d":"All Department","c":"Not Required","px":[]}],"CS773":[{"t":"p","x":"CS683","d":"All Department","c":"Required","px":[]}],"CS781":[{"t":"p","x":"CS217 AND CS228","d":"All Department","c":"Conditional","px":[]}],"CS782":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"CS784":[{"t":"p","x":"CS675","d":"All Department","c":"Conditional","px":[]}],"CS787":[{"t":"p","x":"CS213 AND CS293 AND CS339 AND CS355","d":"Self Department (Department offering this Course)","c":"Conditional","p":[0]}],"CS789":[{"t":"p","x":"CS409 OR EE720","d":"All Department","c":"Conditional","px":[]}],"CS790":[{"t":"p","x":"CS348","d":"Self Department (Department offering this Course)","c":"Not Required","px":[]}],"CS793":[{"t":"p","x":"CS725 OR CS217 OR EE353 OR EE769","d":"All Department","c":"Conditional","px":[]}],"CS6008":[{"t":"p","x":"CS348 OR CS224","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46]}],"CS6012":[{"t":"p","x":"","d":"All Department","c":"Required","px":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"CS6104":[{"t":"p","x":"( CS105 ) AND ( CS228 OR CS771 OR CS310 )","d":"All Department","c":"Not Required","px":[]}],"CS6105":[{"t":"p","x":"CS218 OR CS601 OR CS602","d":"All Department","c":"Conditional","px":[]}],"CS6107":[{"t":"p","x":"CS218 OR CS601","d":"All Department","c":"Conditional","px":[]}],"CS7002":[{"t":"p","x":"CS7001","d":"All Department","c":"Conditional","px":[]}],"CS7004":[{"t":"p","x":"CS218 OR CS601","d":"All Department","c":"Conditional","px":[]}],"DE403":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,17]}],"DE405":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,5,17]}],"DE618":[{"t":"p","x":"DE623","d":"Self Department (Department offering this Course)","c":"Required","p":[19]}],"DE623":[{"t":"p","x":"DE615","d":"Self Department (Department offering this Course)","c":"Not Required","p":[19]}],"DH304":[{"t":"p","x":"EC101 OR HS101","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25]}],"DH307":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"DH602":[{"t":"p","x":"CS419 OR CS726 OR EE769 OR DS303 OR ME781 OR CS337 OR CS335 OR GNR652","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"DH603":[{"t":"p","x":"BB101 OR BB411","d":"Other than Self Department","c":"Required","p":[0,1,4,13,17,25,31]}],"DH604":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"DH607":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,13,17,24,25,30,32,33,46]}],"DH608":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"DH610":[{"t":"p","x":"BB101","d":"Other than Self Department","c":"Required","px":[3,5,6,8,9,10,11,12,14,16,18,20,21,26,31,34,35,36,37,40,42,45,47]}],"DS602":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,5,31]}],"DS605":[{"t":"p","x":"DS604 OR OR CS709 OR EE659 OR EE736 OR IE501 OR IE609 OR IE716 OR IE804 OR SC607 OR SI416","d":"Other than Self Department","c":"Conditional","p":[0,1,2,13]}],"DS607":[{"t":"p","x":"DS604 OR CL603 OR CS709 OR EE659 OR EE736 OR IE208 OR IE501 OR IE609 OR IE716 OR IE804 OR SI416 OR SC607","d":"All Department","c":"Not Required","p":[0,1,2,3,5,8,13,31]}],"DS608":[{"t":"p","x":"( CL603 OR CS709 OR EE659 OR EE736 OR IE501 OR IE609 IE716 OR IE804 OR SC607 OR SI416 OR DS605 OR DS607 OR CS769 OR IE601 OR SC646 OR SC653 ) AND ( BB621 OR CL672 OR EE325 OR EE601 OR IE621 OR SC629 )","d":"All Department","c":"Conditional","p":[0,1,2,3,5,9,10,13,31,42]}],"DS691":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,3,5,13,31]}],"EC101":[{"t":"e","x":"HS101","d":"Self Department (Department offering this Course)","c":"Not Required","p":[2]}],"EC212":[{"t":"e","x":"HS212","d":"Self Department (Department offering this Course)","c":"Not Required","p":[2]}],"EC214":[{"t":"e","x":"HS214","d":"Self Department (Department offering this Course)","c":"Not Required","p":[2]}],"EC225":[{"t":"e","x":"HS225","d":"Self Department (Department offering this Course)","c":"Not Required","p":[2]}],"EC402":[{"t":"p","x":"EC101","d":"All Department","c":"Required","px":[48]}],"EC411":[{"t":"p","x":"EC101","d":"All Department","c":"Required","px":[]}],"EC457":[{"t":"p","x":"EC101","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"EC604":[{"t":"p","x":"EC101","d":"All Department","c":"Not Required","px":[5,46,47,48]}],"EC631":[{"t":"p","x":"EC405","d":"All Department","c":"Not Required","px":[5,8,9,12,16,28,31,34,38,40,41,42,47]}],"EE221":[{"t":"e","x":"CS210 OR CS288 OR EE224","d":"Other than Self Department","c":"Not Required","p":[0,1,2,4,6,7,17,24]}],"EE321":[{"t":"p","x":"EE101","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25]}],"EE352":[{"t":"e","x":"EE462","d":"All Department","c":"Not Required","p":[0,1]}],"EE459":[{"t":"p","x":"EE344 OR EE318","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"EE344 OR EE318","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"EE465":[{"t":"p","x":"CS409 OR EE720 OR CS406 OR CS742 OR EE325 OR EE601","d":"All Department","c":"Not Required","px":[46,47,48]}],"EE466":[{"t":"p","x":"EE341","d":"All Department","c":"Not Required","p":[0,1]}],"EE467":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"EE610":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[0,1,3,5]}],"EE621":[{"t":"p","x":"( EE325 OR EE601 )","d":"All Department","c":"Not Required","px":[]}],"EE679":[{"t":"p","x":"( EE603 ) OR ( EE338 ) OR ( EE229 ) OR ( EE354 )","d":"All Department","c":"Not Required","p":[1,3]}],"EE702":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[0,1,3,5]}],"EE705":[{"t":"p","x":"EE671","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1,3]}],"EE706":[{"t":"p","x":"EE325 OR EE601","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1,3,5]}],"EE721":[{"t":"p","x":"EE224","d":"All Department","c":"Not Required","p":[0,1,3,5]}],"EE733":[{"t":"p","x":"EE202","d":"Self Department (Department offering this Course)","c":"Not Required","p":[1]}],"EE746":[{"t":"p","x":"( EE204 OR EE224 )","d":"All Department","c":"Not Required","px":[]}],"EE748":[{"t":"p","x":"EE739 OR CS683","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"EE739 OR CS683","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,1,2,4,6,7,8]}],"EE758":[{"t":"p","x":"( EE706 ) OR ( CS348 ) OR ( CS224 )","d":"All Department","c":"Not Required","p":[0,1,3,5]}],"EE769":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[5]},{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]},{"t":"e","x":"IE643","d":"All Department","c":"Not Required","px":[42,43,44,45,46,47,48]},{"t":"e","x":"EE782 OR CS726 OR IE663 OR DS303 OR CS337 OR CS419 OR IE506 IE712 OR CS729 OR GNR638 OR CS767 CS689 OR CS781 OR ME781","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"EE772":[{"t":"p","x":"EE655","d":"Self Department (Department offering this Course)","c":"Required","p":[3,5,9]}],"EE784":[{"t":"p","x":"EE207 OR EE733 OR EE669","d":"All Department","c":"Required","px":[]}],"EE789":[{"t":"p","x":"( EE214 AND EE224 ) OR ( EE671 AND EE705 )","d":"All Department","c":"Conditional","px":[44,45,46,47,48]}],"EN604":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"EN610":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,7,13,17,24,25,30,32,33]}],"EN630":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"EN637":[{"t":"e","x":"","d":"All Department","c":"Required","p":[3,4,5,8,10,40]}],"EN659":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"EN660":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"EN662":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5]}],"EN703":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","px":[30,32,33,36,37,39,40,41,42,43,44,45,46,47,48]}],"ENT206":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,24]}],"ENT602":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"ENT606":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"ENT608":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"ENT612":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"ENT615":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"ENT616":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"ENT618":[{"t":"p","x":"( ENT609 OR ENT603 )","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,21,24,25,30,32,33]}],"ENT620":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"ENT623":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"ENT625":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"ENT701":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"ENT702":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"EP252":[{"t":"p","x":"PH107","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,17,24]}],"EP454":[{"t":"p","x":"PH107","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,17,24]}],"ES203":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","p":[1]}],"ES308":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"ES317":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"ES321":[{"t":"e","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"ES404":[{"t":"p","x":"ES307","d":"Self Department (Department offering this Course)","c":"Conditional","px":[46,47,48]}],"ES410":[{"t":"p","x":"ES203","d":"Self Department (Department offering this Course)","c":"Required","p":[0,1]},{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[0]}],"ES491":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"ES492":[{"t":"e","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"ES600":[{"t":"e","x":"ES200","d":"All Department","c":"Not Required","p":[3,5]}],"ES601":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"ES602":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"ES607":[{"t":"e","x":"","d":"All Department","c":"Required","p":[0,3,5,6,8,9,13,16,34,36,42,46]}],"ES616":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1]}],"ES624":[{"t":"p","x":"ES200","d":"Other than Self Department","c":"Conditional","p":[0,1,2,4,6,7,8]}],"ES630":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"ES639":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"ES642":[{"t":"p","x":"ES200","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]}],"ES644":[{"t":"p","x":"ES200","d":"Other than Self Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ES645":[{"t":"p","x":"ES200","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]}],"ES647":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[3,5,8]}],"ES649":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[2,4,7,17,18,19,23,24,25,29,30,32,33,43,44,45,46,47,48]}],"ES653":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[3]}],"ES654":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","px":[44,45,46,47,48]}],"ES655":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"ES656":[{"t":"p","x":"ES201 OR ES633","d":"All Department","c":"Conditional","p":[0,1,3,8,9,12,28,31]}],"ES658":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","px":[44,45,46,47,48]}],"ES659":[{"t":"p","x":"","d":"All Department","c":"Required","p":[5,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[5,8,27]}],"ES664":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"ES666":[{"t":"p","x":"ES633 OR ES201","d":"All Department","c":"Conditional","p":[0,1,2,4,6,7,8]}],"ES672":[{"t":"p","x":"ES635 OR ES317","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"ES674":[{"t":"p","x":"ES635 OR ES305 OR ES317","d":"All Department","c":"Required","p":[3,10,11,12,14,15,16,18,19,20,21,22,23]}],"ES684":[{"t":"p","x":"ES637","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"ES637","d":"All Department","c":"Required","px":[46,47,48]}],"ES691":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1]}],"ES692":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1]}],"ES701":[{"t":"e","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"ES702":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"ET602":[{"t":"p","x":"ET601","d":"Other than Self Department","c":"Required","px":[3,5,44,45,46,47,48]}],"ET604":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET605":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET611":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET613":[{"t":"p","x":"ET621 AND ET601","d":"Other than Self Department","c":"Not Required","px":[42,43,44,45,46,47,48]}],"ET614":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET616":[{"t":"p","x":"ET601","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET622":[{"t":"p","x":"ET610","d":"Other than Self Department","c":"Required","p":[3]}],"ET623":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET694":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ET702":[{"t":"p","x":"ET601","d":"Self Department (Department offering this Course)","c":"Required","px":[0,1,2,4,7,13,15,17,18,19,21,22,23,24,25,29,30,32,33,45,46,47,48]}],"ET798":[{"t":"p","x":"ET601","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"ETS801":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[5]}],"GNR403":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"GNR405":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"GNR406":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"GNR407":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"GNR408":[{"t":"p","x":"GNR401 OR GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"GNR401 OR GNR402","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"GNR401 OR GNR402","d":"All Department","c":"Not Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"GNR409":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"GNR410":[{"t":"p","x":"GNR401 OR GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,7,13,17,24,25]}],"GNR411":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"GNR412":[{"t":"p","x":"GNR401 AND GNR402","d":"All Department","c":"Not Required","p":[0]}],"GNR650":[{"t":"p","x":"GNR638 OR CS791 OR IE643 OR EE782","d":"All Department","c":"Conditional","px":[48]}],"GP101":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GP201":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP202":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP203":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP204":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP205":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP206":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP207":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP208":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP210":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP212":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP214":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP401":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GP402":[{"t":"p","x":"GP401","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]}],"GP403":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GP407":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP408":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP413":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP414":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GP415":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP416":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GP418":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GP420":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP422":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GP502":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP503":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP505":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP506":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GP516":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP517":[{"t":"p","x":"GP418","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GP518":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[44,45,46,47,48]}],"GP519":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GP520":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GP521":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP523":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GP525":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS407":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS413":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS415":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS416":[{"t":"p","x":"GS415","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"GS421":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS422":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS430":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS433":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS434":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS435":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS436":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS438":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS440":[{"t":"p","x":"GS422","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS450":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS507":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS514":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS517":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS519":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS527":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS530":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[10]}],"GS534":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS535":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS536":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS537":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS538":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS539":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS540":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS541":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS542":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS543":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS545":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS548":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS551":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS552":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS647":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS649":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"GS656":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS662":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS663":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS666":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS671":[{"t":"p","x":"GS407 OR GP413","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS672":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS673":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS675":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS676":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS679":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS683":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS686":[{"t":"p","x":"GP401 OR GS543","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS687":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS688":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS691":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS694":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS701":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS703":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS704":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"GS706":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS707":[{"t":"e","x":"GS500","d":"Self Department (Department offering this Course)","c":"Not Required","px":[42,43,44,45,46,47,48]}],"GS709":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS710":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS795":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS796":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS797":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS798":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS814":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS815":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS816":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS820":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"GS827":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS831":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS832":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"GS854":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"GS859":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GS899":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GSS801":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"GSS802":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"HS402":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25]}],"HS489":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"HS657":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,4,10,17,18,19,24,25,31,38]}],"HS866":[{"t":"p","x":"","d":"All Department","c":"Required","px":[28,42,44,45,46,47,48]}],"ID402":[{"t":"p","x":"ID402","d":"All Department","c":"Not Required","p":[0]}],"ID403":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"ID403","d":"All Department","c":"Required","p":[0]}],"ID404":[{"t":"p","x":"ID404","d":"All Department","c":"Not Required","p":[0]}],"ID405":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]}],"ID406":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"ID406","d":"All Department","c":"Required","p":[0]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0]}],"ID407":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0]},{"t":"p","x":"ID407","d":"All Department","c":"Required","p":[0]},{"t":"p","x":"DE405","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]}],"ID408":[{"t":"p","x":"ID408","d":"All Department","c":"Not Required","p":[0]}],"ID409":[{"t":"p","x":"ID409 DE413","d":"All Department","c":"Not Required","p":[0]}],"ID411":[{"t":"p","x":"ID411","d":"All Department","c":"Not Required","p":[0]}],"IE201":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE202":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE204":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE206":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE208":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE210":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE211":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"IE302":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE304":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE501":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE503":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE506":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"IE507":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE509":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE605":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"IE606":[{"t":"p","x":"IE611 OR EE325 OR SI417","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"IE611 OR EE325 OR SI417","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"IE607":[{"t":"p","x":"IE609","d":"All Department","c":"Conditional","px":[46,47,48]}],"IE609":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE612":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE614":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE616":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE617":[{"t":"p","x":"IE621 OR IE611 OR EE325 OR EE601 OR CS723 OR IE605 OR DS203 OR SC629 OR EE734","d":"All Department","c":"Conditional","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"IE618":[{"t":"p","x":"IE621","d":"All Department","c":"Conditional","px":[48]}],"IE620":[{"t":"p","x":"IE708","d":"All Department","c":"Conditional","px":[]}],"IE621":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE622":[{"t":"p","x":"IE621 OR IE611 OR EE325 OR CS723 OR SC629","d":"All Department","c":"Required","px":[]}],"IE623":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IE624":[{"t":"p","x":"IE206 OR IE506 OR IE643 OR DS303 OR CS725 OR EE769","d":"Self Department (Department offering this Course)","c":"Conditional","px":[]},{"t":"p","x":"IE206 OR IE506 OR IE643 OR DS303 OR CS725 OR EE769 OR EE353 OR ME781 OR OR CS794","d":"Other than Self Department","c":"Required","px":[48]}],"IE626":[{"t":"p","x":"( IE609 OR IE501 OR IE209 OR DS607 ) AND ( IE621 OR IE307 OR EE325 OR CS605 OR CS609 ) AND ( IE211 OR CS101 OR IE509 OR IE507 OR IE684 OR DS203 )","d":"All Department","c":"Conditional","px":[]}],"IE628":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IE630":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE643":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"IE645":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,4]}],"IE647":[{"t":"p","x":"IE501 OR IE609","d":"All Department","c":"Conditional","px":[48]}],"IE663":[{"t":"p","x":"IE643 OR IE613 OR CS725 OR EE769 OR GNR638 OR CS726 OR CS791 OR EE782","d":"All Department","c":"Required","px":[]}],"IE683":[{"t":"p","x":"IE621 OR IE611 OR IE615 OR IE502","d":"All Department","c":"Conditional","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"IE684":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[]}],"IE685":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE688":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IE705":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IE706":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,4]}],"IE708":[{"t":"p","x":"IE621 OR IE622","d":"All Department","c":"Conditional","px":[48]}],"IE710":[{"t":"p","x":"IE601 OR IE609","d":"All Department","c":"Conditional","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"IE711":[{"t":"p","x":"IE621 AND IE616","d":"All Department","c":"Conditional","px":[45,46,47,48]}],"IE714":[{"t":"p","x":"IE501 OR IE503 OR IE609","d":"All Department","c":"Conditional","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"IE716":[{"t":"p","x":"IE609 OR IE601 OR IE501","d":"All Department","c":"Conditional","p":[0,1,2,4,6,7,8]}],"IE718":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"IE724":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IE797":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IE802":[{"t":"p","x":"IE609 OR IE716 OR IE647","d":"All Department","c":"Conditional","px":[46,47,48]}],"IE803":[{"t":"p","x":"IE630 OR IE603","d":"All Department","c":"Conditional","p":[3,5,6,8,9,10,11,12,14,15,16,20,26,31]}],"IE805":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]}],"IE806":[{"t":"p","x":"IE609 OR IE601","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"IE807":[{"t":"p","x":"IE621 OR IE622","d":"All Department","c":"Conditional","px":[42,44,45,46,47,48]}],"IES801":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"IK702":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IK703":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"IK899":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[5]}],"MA401":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"MA403":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"MA406":[{"t":"p","x":"MA403","d":"All Department","c":"Conditional","px":[7,27,30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"MA403","d":"All Department","c":"Conditional","p":[0,1,2,4,5,8,9,10,12,13,14,16,17,28]}],"MA408":[{"t":"p","x":"MA403","d":"All Department","c":"Conditional","p":[2,4,5,10]}],"MA410":[{"t":"p","x":"MA403","d":"All Department","c":"Conditional","px":[28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA412":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA414":[{"t":"p","x":"MA401 AND MA419","d":"All Department","c":"Conditional","p":[0,2,4,5,6,8,10,12,13,14,15,16,17,18,26,28,30,31,34,36,37,42]}],"MA417":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[7,11,22,27,28,29,31,33,36,38,39,44,48]}],"MA419":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA503":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA504":[{"t":"p","x":"MA503","d":"All Department","c":"Conditional","p":[0,2,4,5,8,9,10,12,13,17]}],"MA508":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA510":[{"t":"p","x":"MA414","d":"All Department","c":"Conditional","p":[0,2,4,5,6,8,9,10,11,12,13,17,30,36,37,40,42]}],"MA515":[{"t":"p","x":"","d":"All Department","c":"Required","p":[5]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA516":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA518":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA521":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA522":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA523":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"MA524":[{"t":"p","x":"MA414","d":"All Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA525":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA526":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA530":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA532":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,8,9,10,11,12,13,16,17,26,28]}],"MA533":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA534":[{"t":"p","x":"MA503 AND MA515","d":"All Department","c":"Conditional","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA538":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"MA540":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA556":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"MA562":[{"t":"p","x":"MA503 AND MA515","d":"All Department","c":"Conditional","px":[24,25,27,29,30,31,32,33,34,35,36,37,38,39,41,42,43,44,45,46,47,48]}],"MA581":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA593":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"MA598":[{"t":"p","x":"","d":"All Department","c":"Required","p":[2,10,13]}],"MA792":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA811":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA812":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA813":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA814":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA815":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"MA816":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA817":[{"t":"e","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"MA818":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA820":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"MA822":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]}],"MA823":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA824":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA833":[{"t":"p","x":"","d":"All Department","c":"Required","px":[5,44,45,46,47,48]}],"MA839":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"MA841":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA842":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,3,4,5,6,8,9,10,13,17,37,42]}],"MA843":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA844":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA845":[{"t":"p","x":"","d":"All Department","c":"Required","px":[5,44,45,46,47,48]}],"MA846":[{"t":"p","x":"","d":"All Department","c":"Required","px":[5,44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA847":[{"t":"p","x":"","d":"All Department","c":"Required","px":[5,44,45,46,47,48]}],"MA848":[{"t":"p","x":"","d":"All Department","c":"Required","px":[5,44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA851":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA852":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,4,5,8,10,13,17]}],"MA854":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA855":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA856":[{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"MA859":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"MA861":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA862":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,8,9,10,12,13,17,28,30,37,40,42,46]}],"MA863":[{"t":"p","x":"","d":"All Department","c":"Required","px":[5,44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA867":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"MA899":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA5001":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA5101":[{"t":"p","x":"","d":"All Department","c":"Required","px":[45,46,47,48]}],"MA5102":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA5103":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA5104":[{"t":"p","x":"MA515","d":"All Department","c":"Required","px":[46,47,48]}],"MA5105":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"MA5106":[{"t":"p","x":"MA403","d":"All Department","c":"Conditional","p":[0,1,2,3,4,5,6,8,9,10,11,12,13,14,16,17,28,31]},{"t":"p","x":"MA403","d":"All Department","c":"Conditional","px":[0,7,46,47,48]}],"MA5107":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MA5108":[{"t":"p","x":"MA403 OR MA401","d":"All Department","c":"Required","p":[2,4,5,10,13,17]},{"t":"p","x":"MA403 OR MA401","d":"Other than Self Department","c":"Required","p":[0,1,2,4,5,6,7,8,9,10,12,13,14,15,17,18,26]}],"MA5109":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"MA5110":[{"t":"p","x":"MA419","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA5111":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MA5112":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"MA5116":[{"t":"p","x":"MA5115","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"MA5118":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,5,9,10,13,17]}],"MAS802":[{"t":"p","x":"","d":"All Department","c":"Required","p":[5]}],"ME350":[{"t":"p","x":"( ME209 ) OR ( EN203 ) OR ( CL255 AND CL250 )","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ME445":[{"t":"p","x":"ME209","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ME496":[{"t":"p","x":"ME494","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0]}],"ME662":[{"t":"p","x":"ME219 OR ME346","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ME675":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"ME601","d":"All Department","c":"Not Required","p":[3]}],"ME683":[{"t":"p","x":"ME209","d":"All Department","c":"Not Required","p":[0,1,2,4,7]}],"ME684":[{"t":"p","x":"ME350 OR ME681","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ME729":[{"t":"p","x":"ME695","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ME747":[{"t":"p","x":"ME219","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"ME753":[{"t":"p","x":"ME601","d":"All Department","c":"Not Required","p":[3]}],"ME767":[{"t":"p","x":"ME601","d":"All Department","c":"Not Required","p":[3]}],"ME782":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3]}],"ME6102":[{"t":"e","x":"ME310 AND ME311","d":"All Department","c":"Conditional","p":[0,5,9,11,13,25,34,36,46,47]}],"ME6113":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[31]},{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[14,37]}],"ME6120":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[37]},{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[31]}],"MG407":[{"t":"p","x":"MG401 OR MG403 OR MG406","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,24]}],"MG691":[{"t":"p","x":"MGT603","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"MGT603","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"MNG603","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]}],"MG802":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"MGT604":[{"t":"p","x":"MGT607","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"MGT607","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MGT610":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]}],"MGT616":[{"t":"p","x":"MGT607 OR MGT604","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"MGT607 OR MGT604","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MGT626":[{"t":"p","x":"MGT616","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]}],"MGT650":[{"t":"p","x":"MGT616","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MGT656":[{"t":"p","x":"MGT604 OR MGT616","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"MGT604 OR MGT616","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MGT662":[{"t":"p","x":"MGT605 OR MGT615","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"MGT605 OR MGT615","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MGT664":[{"t":"p","x":"MGT605","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"MGT605","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MGT668":[{"t":"p","x":"MGT605","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"MGT605","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MGT696":[{"t":"p","x":"MGT622","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"MGT622","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MGT701":[{"t":"p","x":"MGT605 OR MG401","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"MGT605 OR MG401","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MGT744":[{"t":"p","x":"MNG802","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MGT808":[{"t":"p","x":"","d":"All Department","c":"Required","p":[5]}],"MM226":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"MM301":[{"t":"p","x":"MM202 OR MM651 OR MM209","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MM333":[{"t":"e","x":"MM318","d":"All Department","c":"Not Required","px":[44,45,46,47,48]}],"MM406":[{"t":"p","x":"PH107 AND MM318 AND EE101","d":"All Department","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"EE101 AND PH107 AND MM318 OR PH105","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MM439":[{"t":"p","x":"MM209 OR MM202 OR MM223","d":"All Department","c":"Not Required","p":[0,1]}],"MM451":[{"t":"e","x":"CL417 OR EE302 OR AE308 OR ME311 OR EN307","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"MM456":[{"t":"e","x":"MM206","d":"All Department","c":"Not Required","p":[0,1]}],"MM656":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1]},{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[1,3,5,9]}],"MM688":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[1]}],"MM716":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"MM722":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1]}],"MM738":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[3]}],"MM743":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[5,9]}],"MM746":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1,3,8,9]}],"MM761":[{"t":"p","x":"MM612","d":"All Department","c":"Conditional","px":[46,47,48]}],"MM767":[{"t":"p","x":"MM763","d":"All Department","c":"Conditional","px":[46,47,48]}],"MM771":[{"t":"e","x":"MM407","d":"All Department","c":"Not Required","p":[0,1]}],"MM6004":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1,3,5,8,9]}],"MNG604":[{"t":"p","x":"MNG607","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]}],"MNG629":[{"t":"p","x":"","d":"All Department","c":"Required","px":[28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MNG630":[{"t":"p","x":"MNG629","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]}],"MNG654":[{"t":"p","x":"MG403","d":"Other than Self Department","c":"Not Required","px":[28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MNG668":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24,26]}],"MNG707":[{"t":"p","x":"MNG616","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23,24]}],"MNG744":[{"t":"p","x":"MNG603 OR MNG802","d":"All Department","c":"Conditional","px":[13,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"MS614":[{"t":"p","x":"MS101","d":"All Department","c":"Not Required","p":[0,1,3,5,6,8,9,46]}],"MS615":[{"t":"p","x":"MS101","d":"All Department","c":"Not Required","p":[0,1,2,3,5,6,9,36,46]}],"MS616":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,3,5,6,9,13,36,46,47,48]}],"MS618":[{"t":"p","x":"MS101","d":"All Department","c":"Not Required","p":[0,1,2,3,5,6,8,9,36,46]}],"PH216":[{"t":"p","x":"PH110 AND PH114 AND ( PH217 OR PH251 )","d":"All Department","c":"Conditional","px":[46,48]},{"t":"e","x":"PH253","d":"All Department","c":"Conditional","px":[46,48]}],"PH217":[{"t":"p","x":"PH110","d":"All Department","c":"Conditional","px":[46,48]}],"PH225":[{"t":"e","x":"PH252","d":"Other than Self Department","c":"Required","px":[46,48]},{"t":"p","x":"PH110","d":"All Department","c":"Conditional","p":[0,46]}],"PH309":[{"t":"p","x":"PH225 OR PH403","d":"All Department","c":"Conditional","px":[46,48]}],"PH410":[{"t":"p","x":"PH401 AND PH403","d":"All Department","c":"Not Required","p":[10]}],"PH418":[{"t":"p","x":"PH225 OR PH403","d":"All Department","c":"Conditional","p":[0,10,46]}],"PH421":[{"t":"p","x":"PH202","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0]}],"PH432":[{"t":"p","x":"PH107","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,17,24]}],"PH436":[{"t":"p","x":"PH225 OR PH403","d":"All Department","c":"Conditional","px":[46,48]}],"PH540":[{"t":"p","x":"MA110 AND PH225 AND PH309 OR PH403 AND PH422","d":"All Department","c":"Not Required","p":[0,1,10]}],"PH544":[{"t":"p","x":"PH110","d":"All Department","c":"Conditional","px":[46,48]}],"PH554":[{"t":"p","x":"( PH225 OR PH403 ) AND ( PH418 OR PH436 ) AND ( PH216 OR PH410 )","d":"All Department","c":"Conditional","px":[46,48]}],"PH574":[{"t":"p","x":"( PH225 OR PH403 ) AND ( PH418 OR PH436 )","d":"All Department","c":"Conditional","px":[46,48]}],"PH575":[{"t":"p","x":"PH110","d":"All Department","c":"Conditional","px":[46,48]}],"PH578":[{"t":"p","x":"PH110","d":"All Department","c":"Conditional","px":[46,48]}],"PH601":[{"t":"p","x":"PH534","d":"All Department","c":"Not Required","px":[42,43,44,45,46,47,48]}],"PH807":[{"t":"p","x":"PH544","d":"Self Department (Department offering this Course)","c":"Not Required","p":[0,10]}],"PH815":[{"t":"p","x":"PH523 PH540","d":"All Department","c":"Conditional","px":[42,44,45,46,47,48]}],"PH817":[{"t":"p","x":"PH523","d":"All Department","c":"Conditional","px":[45,46,47,48]}],"PH819":[{"t":"p","x":"PH110 AND PH217 AND PH312 OR PH401","d":"All Department","c":"Not Required","p":[0,1,10]}],"PH821":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,5,10]}],"PS605":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33,46,48]}],"PS619":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"PS637":[{"t":"p","x":"","d":"All Department","c":"Required","px":[1,2,7,21,30,32,33,44,45,46,47,48]}],"PS644":[{"t":"p","x":"PS643","d":"All Department","c":"Not Required","px":[46,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[0,2,7,24,30,32,33,48]}],"PS646":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"PS647":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"PS648":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"PS661":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"SC202":[{"t":"p","x":"SC639 OR SC201","d":"All Department","c":"Not Required","p":[0,1,2,4,6,7,8]}],"SC301":[{"t":"p","x":"SC639 AND SC202","d":"All Department","c":"Conditional","p":[0,1,2,4,6,7,8]}],"SC602":[{"t":"p","x":"SC625 OR EE635","d":"Other than Self Department","c":"Conditional","p":[0,1,3,5,9,10,11,12,13,14,15,16,18,19,20,21,31,40,42]}],"SC605":[{"t":"p","x":"SC625 OR EE635 OR EE640","d":"All Department","c":"Conditional","p":[0,1,2,3,4,5,6,7,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SC607":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,3,4,5,6,7,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SC617":[{"t":"p","x":"SC625 OR EE635","d":"All Department","c":"Conditional","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SC618":[{"t":"p","x":"SC625 OR SC639 OR MA108","d":"Other than Self Department","c":"Conditional","p":[0,1,2,4,6,7,24]}],"SC620":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]}],"SC621":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SC624":[{"t":"p","x":"SC625 OR EE635","d":"All Department","c":"Conditional","p":[0,1,3,5,6,8,9,10,11,12,13,14,15,16,18,20,21,31,36,40,42]}],"SC630":[{"t":"p","x":"SC601","d":"All Department","c":"Conditional","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"SC601","d":"Other than Self Department","c":"Conditional","p":[0,1,2,4,6,7,24]}],"SC631":[{"t":"p","x":"SC607 OR EE659 OR AE310 OR IE601 OR IE501","d":"All Department","c":"Conditional","p":[0,1,2,4,6,7,8]}],"SC633":[{"t":"p","x":"SC625 OR EE635","d":"All Department","c":"Conditional","p":[0,1,2,4,6,7,8]}],"SC635":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SC640":[{"t":"p","x":"SC601","d":"All Department","c":"Required","px":[28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","p":[3]}],"SC643":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,3,5,9,10,11,13,14,20,21]}],"SC645":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,3,5,9,11,13,18]}],"SC651":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,3,9,13]}],"SC652":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,3,5,10,13,15,31]},{"t":"p","x":"","d":"All Department","c":"Required","p":[0,3,9,10,13,15]}],"SC664":[{"t":"p","x":"SC625","d":"Self Department (Department offering this Course)","c":"Conditional","p":[3]}],"SC700":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SC701":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,6,7,10,11,14,15,17,18,19,20,21,22,23,24,26]}],"SI402":[{"t":"p","x":"SI417","d":"Other than Self Department","c":"Required","px":[2,4,5,10,28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"SI417","d":"Other than Self Department","c":"Required","p":[2,4,5,10]},{"t":"p","x":"SI417","d":"Self Department (Department offering this Course)","c":"Not Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI404":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,3,4,5,6,8,9,10,11,12,13,16,17,18,26,28,30,36,37,42]}],"SI408":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[2,10,28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI416":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI417":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI418":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI419":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"SI422":[{"t":"p","x":"SI427","d":"All Department","c":"Conditional","px":[22,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"SI427","d":"Self Department (Department offering this Course)","c":"Conditional","p":[2,4,5,10]}],"SI423":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"SI424":[{"t":"p","x":"SI427 OR EE325","d":"All Department","c":"Required","p":[0,2,3,4,5,6,8,9,10,12,13,14,17,26,30,34,37]}],"SI425":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI426":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[2,5,8,10,13,17,26]}],"SI427":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"SI429":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"SI431":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"SI503":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"SI505":[{"t":"p","x":"SI402","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"SI507":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"SI509":[{"t":"p","x":"SI424","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI514":[{"t":"p","x":"SI402","d":"All Department","c":"Required","p":[0,1,2,4,6,7,8]},{"t":"p","x":"SI402","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI515":[{"t":"p","x":"SI402","d":"Other than Self Department","c":"Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SI526":[{"t":"p","x":"SI424","d":"Other than Self Department","c":"Required","px":[2,4,5,10,30,32,33,36,37,38,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"SI424","d":"All Department","c":"Conditional","p":[2,4,5,10]}],"SI527":[{"t":"p","x":"SI427 OR SI404 OR SI537 OR IE621 OR EE325","d":"All Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"SI427 OR SI537 OR MA823 OR IE621 OR EE325 OR CS605 OR SC655","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,7,8]}],"SI528":[{"t":"p","x":"SI402","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI532":[{"t":"p","x":"SI402","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SI534":[{"t":"p","x":"SI424","d":"Self Department (Department offering this Course)","c":"Not Required","p":[3,5,9,10,11,12,14,15,16,18,19,20,21,22,23]},{"t":"p","x":"SI424","d":"Other than Self Department","c":"Required","px":[44,45,46,47,48]}],"SI536":[{"t":"p","x":"SI505 AND SI515","d":"Other than Self Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SI537":[{"t":"p","x":"SI427 OR SI417","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"SI541":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,2,5,8,9,10,13,37]}],"SI542":[{"t":"p","x":"SI402","d":"All Department","c":"Not Required","p":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,18,19,20,21,22,23]}],"SI543":[{"t":"e","x":"","d":"All Department","c":"Required","px":[48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"SI544":[{"t":"p","x":"","d":"All Department","c":"Required","p":[2,5,8,10,13,17,30,37]}],"SI548":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,2,5,8,10,13,17]}],"SI549":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"SI550":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,2,5,8,10,13,17]}],"SI593":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SI598":[{"t":"p","x":"","d":"All Department","c":"Required","p":[10]}],"SOM620":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM622":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM624":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM629":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"SOM630":[{"t":"p","x":"SOM629","d":"All Department","c":"Required","px":[30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SOM631":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM633":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"SOM634":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM635":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM636":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM642":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM643":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM646":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"SOM649":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM650":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM652":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM653":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM654":[{"t":"p","x":"MG403","d":"All Department","c":"Required","px":[]}],"SOM655":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM658":[{"t":"p","x":"SOM704","d":"All Department","c":"Not Required","px":[30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]}],"SOM659":[{"t":"p","x":"MG403","d":"Other than Self Department","c":"Not Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"SOM660":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM661":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM663":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM664":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM665":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[23,42,43,44,45,46,47,48]}],"SOM671":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"SOM675":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM690":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM691":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM693":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM694":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"SOM697":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM698":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM700":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM701":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[23,42,43,44,45,46,47,48]}],"SOM703":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM705":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM707":[{"t":"p","x":"MG403","d":"Other than Self Department","c":"Required","px":[46,47,48]}],"SOM709":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM711":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,43,44,45,46,47,48]}],"SOM712":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM713":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,44,45,46,47,48]}],"SOM716":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM717":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[23,42,43,44,45,46,47,48]}],"SOM720":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM722":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM723":[{"t":"p","x":"MG403","d":"Other than Self Department","c":"Not Required","px":[42,43,44,45,46,47,48]}],"SOM724":[{"t":"p","x":"MG403","d":"Other than Self Department","c":"Not Required","px":[42,43,44,45,46,47,48]}],"SOM725":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM726":[{"t":"p","x":"","d":"All Department","c":"Required","px":[48]}],"SOM727":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[0,1,2,4,7,13,17,22,24,25,30,32,33,46,47,48]}],"SOM728":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM737":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM738":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM739":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM740":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM741":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM742":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,32,33,34,36,37,39,40,41,42,43,44,45,46,47,48]}],"SOM743":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM744":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM745":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM749":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM750":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM752":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM754":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM756":[{"t":"p","x":"","d":"All Department","c":"Required","px":[]}],"SOM787":[{"t":"p","x":"","d":"All Department","c":"Required","px":[42,44,45,46,47,48]}],"SOM811":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[5]}],"SOM816":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[48]}],"TD201":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,17,24,25,30,32,33,46]}],"TD390":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"TD490":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"TD491":[{"t":"p","x":"","d":"All Department","c":"Required","p":[0,1,2,4,7,13,17,24,25,30,32,33]}],"TD602":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"TD603":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"TD606":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,4,6,15]}],"TD607":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"TD608":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"TD610":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"TD613":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[45,46,47,48]}],"TD619":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"TD620":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"TD621":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,3,6,10,11,14,15,18,19,20,21,22,23,26,27,29,31,35,36,37,38,39,40,41]}],"TD626":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"TD632":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"TD634":[{"t":"p","x":"","d":"Self Department (Department offering this Course)","c":"Required","p":[3,5,9]}],"TD635":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9]}],"TD638":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","px":[42,43,44,45,46,47,48]}],"TD639":[{"t":"e","x":"","d":"All Department","c":"Required","px":[46,47,48]},{"t":"p","x":"","d":"All Department","c":"Required","px":[46,47,48]}],"TD642":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"TD643":[{"t":"p","x":"","d":"All Department","c":"Required","px":[30,32,33,36,37,40,41,42,43,44,45,46,47,48]}],"TD646":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"TD653":[{"t":"p","x":"","d":"All Department","c":"Required","p":[3,5,9]}],"TD656":[{"t":"p","x":"","d":"All Department","c":"Required","px":[44,45,46,47,48]}],"US602":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","p":[0,1,3,5,6,9,15,27,28,34]}],"US603":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","p":[0,1,2,3,5,6,9,12,18,27,34,35]}],"US605":[{"t":"e","x":"","d":"Other than Self Department","c":"Required","p":[3]}],"US606":[{"t":"e","x":"","d":"All Department","c":"Required","p":[1,3,5,9]}],"US607":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[0,1,3,5,6,8,9,12,27,31,34,35]}],"US609":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1,3,5,6,8,9,12,15,19,24,25,26,27,28,31,34,35]}],"US612":[{"t":"p","x":"US611","d":"Self Department (Department offering this Course)","c":"Not Required","p":[3]}],"US613":[{"t":"p","x":"","d":"All Department","c":"Required","p":[1,3,4,5,6,8,9,12,13,15,19,25,26,27,28,31,34,35]}],"US614":[{"t":"p","x":"","d":"Other than Self Department","c":"Required","p":[3,5,6,8,9,10,12,15,18,19,26,27,28,34,35]}]}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const yy = y => String(y).slice(-2);
+const semName = (y, s) => s == 1 ? `Aut ${yy(y)}` : s == 2 ? `Spr ${yy(+y + 1)}` : s == 3 ? `Sum ${yy(+y + 1)}` : `Win ${yy(y)}`;
+// the week, after the institute's slot pattern, with each slot drawn once: days run down in the order Mon, Thu, Tue, Fri, Wed,
+// the one order where every slot's days sit next to each other, so a slot spans its days instead of repeating.
+// Each day is two rows. A slot shared by two days straddles them, with each day's lab on its outer side (L1 above slots 8 and 9, L3 below).
+// Columns: 0 is 8:00, 1-6 split 9:30 to 12:30 into half periods (6 and 7 take three each), 7 is lunch, 8-13 split 2:00 to 5:00, 14 is 5:05.
+// [slot, from column, to column, from row, to row]
+const DAYS_ROW = ['Mon', 'Thu', 'Tue', 'Fri', 'Wed'];
+const WEEK = [
+  ['XE', 0, 1, 0, 2], ['4', 0, 1, 2, 6], ['5', 0, 1, 6, 10],
+  ['1', 1, 3, 0, 6], ['2', 3, 5, 0, 6], ['3', 5, 7, 0, 6], ['L6', 1, 7, 6, 7], ['6', 1, 4, 7, 9], ['7', 4, 7, 7, 9], ['L5', 1, 7, 9, 10],
+  ['L1', 8, 14, 0, 1], ['8', 8, 11, 1, 3], ['9', 11, 14, 1, 3], ['L3', 8, 14, 3, 4],
+  ['L2', 8, 14, 4, 5], ['10', 8, 11, 5, 7], ['11', 11, 14, 5, 7], ['L4', 8, 14, 7, 8], ['X', 8, 14, 8, 9], ['LX', 8, 14, 9, 10],
+  ['12', 14, 15, 0, 6], ['XB', 14, 15, 6, 8], ['XA', 14, 15, 8, 10]];
+const HOURS = [['8:00 to 9:25', 0, 1], ['9:30 to 10:25', 1, 3], ['10:35 to 11:30', 3, 5], ['11:35 to 12:30', 5, 7], ['2:00 to 3:25', 8, 11], ['3:30 to 4:55', 11, 14], ['5:05 to 6:00', 14, 15]];
+const PLACED = WEEK.map(c => c[0]).sort((a, b) => (isNaN(a) - isNaN(b)) || (+a - +b) || a.localeCompare(b));
+const OPTIONAL = new Set(['XE', 'XA', 'XB']);   // quiz slots, kept faint until a course sits there
+const WHEN = { 1: 'Mon Tue Thu 9:30', 2: 'Mon Tue Thu 10:35', 3: 'Mon Tue Thu 11:35', 4: 'Tue Thu 8:00', 5: 'Wed Fri 8:00', 6: 'Wed Fri 9:30', 7: 'Wed Fri 11:05',
+  8: 'Mon Thu 2:00', 9: 'Mon Thu 3:30', 10: 'Tue Fri 2:00', 11: 'Tue Fri 3:30', 12: 'Mon Tue Thu 5:05', L1: 'Mon 2 to 5', L2: 'Tue 2 to 5', L3: 'Thu 2 to 5',
+  L4: 'Fri 2 to 5', L5: 'Wed 9:30 to 12:30', L6: 'Fri 9:30 to 12:30', X: 'Wed 2 to 5', LX: 'Wed 2 to 5', XE: 'Mon 8:00', XA: 'Wed 5:05', XB: 'Fri 5:05' };
+const SYNC_SCRIPT = $('#syncSrc').textContent;
+
+// ---- state ----
+// D: the synced ASC data (kept in IndexedDB). WL: the timetable wishlist (kept in localStorage),
+// an ordered list of { code, slot, locked, name, credits }; order inside a slot is the card order.
+let D = null, byCode = {}, sel = null, WL = [];
+try { WL = JSON.parse(localStorage.getItem('iitb-wl') || '[]'); } catch (e) {}
+const saveWL = () => { try { localStorage.setItem('iitb-wl', JSON.stringify(WL)); } catch (e) {} };
+// blacklist: course codes the student's department doesn't credit, compared without spaces ("GNR652" = "GNR 652"); an (M) version follows its course
+let BLT = [], BL = new Set();   // BLT: the lines as typed; BL: their keys
+const blKey = s => s.toUpperCase().replace(/\s+/g, '');
+const setBL = lines => { BLT = lines.map(s => s.trim()).filter(Boolean); BL = new Set(BLT.map(blKey)); };
+try { setBL(JSON.parse(localStorage.getItem('iitb-bl') || '[]')); } catch (e) {}
+const isBl = code => BL.has(blKey(code.replace(/\s*\(M\)$/, '')));
+// prerequisite sheet, and the student's own programmes (the checkboxes): rules for other programmes are folded away
+// the synced file's rules when it has them (see load), else this built-in copy
+const PRE_BUILTIN = JSON.parse(document.getElementById('preData').textContent);
+let PRE = PRE_BUILTIN;
+const PCAT = { 'B.Tech.': 'btech', 'Dual Degree (B.Tech. + M.Tech.)': 'ddbm', 'B.S.': 'bs', 'IDDDP': 'idddp', 'DDDP': 'dddp' };
+const catOf = name => PCAT[name] || 'other';
+let MY = new Set(); try { MY = new Set(JSON.parse(localStorage.getItem('iitb-prog') || '[]')); } catch (e) {}
+let PRE_ALL = false;   // show rules for other programmes too
+
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('iitb-courses', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbPut = async v => { try { (await idb()).transaction('kv', 'readwrite').objectStore('kv').put(v, 'data'); } catch (e) {} };
+const idbGet = async () => { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('data'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } };
+
+const slotsOf = c => [...new Set(c.sections.map(s => s.slot || 'None'))];
+const insOf = c => [...new Set(c.sections.flatMap(s => s.ins))];
+const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
+const cr = w => (byCode[w.code]?.credits ?? w.credits) || 0;
+// half semester: '1' first half, '2' second half, 'H' half but which one varies or is unknown, '' full semester
+const halfOf = c => { const h = [...new Set(c.sections.map(s => s.half || ''))]; return h.length === 1 && h[0] ? h[0] : h.some(Boolean) || c.half ? 'H' : ''; };
+const halfW = w => (byCode[w.code] ? halfOf(byCode[w.code]) : w.half) || '';
+const HALF = { '1': '1st half', '2': '2nd half', H: 'half sem' };
+const halfChip = h => h ? `<span class="chip">${HALF[h]}</span>` : '';
+const overlap = (a, b) => { const x = halfW(a) + halfW(b); return x !== '12' && x !== '21'; };   // a 1st-half and a 2nd-half course can share a slot
+const colOf = slot => WL.filter(w => w.slot === slot).sort((a, b) => b.locked - a.locked); // stable: locked first, then card order
+
+// ---- instructors ----
+// PROFS: name key (norm) -> { name, cur: course codes taught now, depts, offs: every graded past section they're listed on }.
+// Built from every course in the synced data with past grades: this semester's courses plus pastCourses (files synced before pastCourses existed cover only this semester's courses).
+let PROFS = new Map();
+function buildProfs() {
+  PROFS = new Map();
+  const add = n => { n = n.replace(/^[\s\-–]+/, '').replace(/\s+/g, ' ').trim(); const k = norm(n); if (!k) return null; let p = PROFS.get(k); if (!p) PROFS.set(k, p = { k, names: {}, cur: new Set(), depts: new Set(), offs: [] }); p.names[n] = (p.names[n] || 0) + 1; return p; };
+  for (const c of [...D.courses, ...(D.pastCourses || [])]) {
+    for (const s of c.sections || []) for (const n of s.ins) { const p = add(n); if (p) { p.cur.add(c.code); p.depts.add(c.dept); } }
+    for (const hh of c.history || []) for (const s of hh.sections) for (const n of s.ins) {
+      const p = add(n); if (p) { p.depts.add(c.dept); p.offs.push({ code: c.code, cname: c.name, type: c.type, minor: !!c.minor, y: hh.y, s: hh.s, div: s.div, slot: s.slot, ins: s.ins, g: s.g }); }
+    }
+  }
+  for (const p of PROFS.values()) {
+    p.name = Object.entries(p.names).sort((a, b) => b[1] - a[1])[0][0];
+    p.offs.sort((a, b) => b.y - a.y || b.s - a.s || a.code.localeCompare(b.code));
+    p.pool = {}; for (const o of p.offs) for (const [g, n] of Object.entries(o.g)) p.pool[g] = (p.pool[g] || 0) + n;
+  }
+}
+const profLink = n => `<button class="pl" data-prof="${esc(norm(n))}">${esc(n)}</button>`;
+const profLinks = ns => ns.map(profLink).join(', ');
+const poolBar = g => {
+  const tot = Object.values(g).reduce((a, b) => a + b, 0); if (!tot) return '<span class="mt">no grades</span>';
+  const ps = parts(g).filter(p => p.n);
+  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${tot} students</div>`;
+};
+// instructor list: the search box (by name) and the department filter apply
+function renderProfs() {
+  if (!D) return;
+  const q = $('#iq').value.trim().toLowerCase(), fd = $('#iDept').value;
+  const ps = [...PROFS.values()].filter(p => (!fd || p.depts.has(fd)) && (!q || p.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  $('#icnt').textContent = `${ps.length} instructor${ps.length === 1 ? '' : 's'}`;
+  $('#ilist').innerHTML = ps.length ? ps.map(p => `<div class="irow${p.k === PF ? ' on' : ''}" data-prof="${esc(p.k)}" tabindex="0"><span><span class="inm">${esc(p.name)}</span>
+    <span class="imeta">${esc([...p.depts].sort().join(', '))} · ${p.cur.size} now · ${p.offs.length} past</span></span><span>${poolBar(p.pool)}</span></div>`).join('') : '<div class="empty">No instructors match.</div>';
+}
+// the popup: pooled grades, then every course and every graded section under it. Nothing is dropped unless a Hide box is ticked.
+let PF = null; const PF_HIDE = { co: false, lab: false, m: false, oth: false };
+function openProf(k, fromList) {
+  if (!PROFS.has(k)) return;
+  PF = k; tab('i');
+  if (!fromList) { $('#iq').value = ''; $('#iDept').value = ''; }
+  renderProfs(); renderProf();
+  if (!fromList) $('#ilist .irow.on')?.scrollIntoView?.({ block: 'nearest' });
+  if (narrow() || !fromList) $('#pf').scrollIntoView?.({ block: 'start' });
+}
+function renderProf() {
+  const p = PROFS.get(PF); if (!p) return;
+
+  const gOf = g => PF_HIDE.oth ? Object.fromEntries(Object.entries(g).filter(([k]) => KNOWN.has(k))) : g;
+  const vis = p.offs.filter(o => !(PF_HIDE.co && o.ins.length > 1) && !(PF_HIDE.lab && /lab/i.test(o.type)) && !(PF_HIDE.m && o.minor));
+  const pool = arr => { const g = {}; for (const o of arr) for (const [k, n] of Object.entries(gOf(o.g))) g[k] = (g[k] || 0) + n; return g; };
+  const bar = g => { const b = gradeBar(g); return b.tot ? b.html : '<p class="none">No grades.</p>'; };
+  const tot = g => Object.values(g).reduce((a, b) => a + b, 0);
+  const groups = new Map(); for (const o of vis) (groups.get(o.code) || groups.set(o.code, []).get(o.code)).push(o);
+  const all = pool(vis), oldest = p.offs.length ? p.offs[p.offs.length - 1] : null;
+  const opt = (k, l) => `<label><input type="checkbox" data-pfh="${k}"${PF_HIDE[k] ? ' checked' : ''}> ${l}</label>`;
+  $('#pf').innerHTML = `<button class="back" data-back="#ilist">Back to instructors</button><h2 class="pfn">${esc(p.name)}</h2><div><span class="mut">Teaching now:</span> ${p.cur.size ? [...p.cur].sort().map(c => `<button class="cc" data-open="${esc(c)}">${esc(c)}</button>`).join(' ') : '<span class="mut">nothing this semester</span>'}</div>
+    <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
+    ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${tot(all)} students</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
+    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b>${esc(os[0].cname)}</b><span class="mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${tot(g)} students</span></div>${bar(g)}
+      ${os.map(o => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs"><div class="meta"><b>${semName(o.y, o.s)}${o.div ? ' ' + esc(o.div) : ''}</b><span>Slot ${esc(o.slot || '?')}</span><span>Total ${tot(gg)}</span>${co.length ? `<span class="mut">co-taught with ${profLinks(co)}</span>` : ''}</div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
+    <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`;
+}
+$('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });
+
+function load(data) {
+  D = data; byCode = {};
+  PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
+  for (const c of D.courses) byCode[c.code] = c;
+  $('#status').textContent = `${semName(D.current.year, D.current.sem)} · ${D.courses.length} courses · synced ${new Date(D.syncedAt).toLocaleString()}`;
+  const opt = (el, vals, first) => el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join('');
+  opt($('#fDept'), [...new Map(D.depts.map(d => [d.prefix.split(',')[0], d.name])).entries()].map(([p, n]) => [p, `${p} · ${n}`]), 'All departments');
+  const sl = [...new Set(D.courses.flatMap(slotsOf))].sort((a, b) => (isNaN(a) - isNaN(b)) || (+a - +b) || a.localeCompare(b));
+  opt($('#fSlot'), sl.map(s => [s, `Slot ${s}`]), 'All slots');
+  opt($('#fType'), [...new Set(D.courses.map(c => c.type))].filter(Boolean).sort().map(t => [t, t]), 'All types');
+  $('#iDept').innerHTML = $('#fDept').innerHTML;
+  PF = null; $('#pf').innerHTML = '<div class="empty">Pick an instructor to see their past grading.</div>';
+  buildProfs(); renderList(); renderProfs(); renderPlan();
+}
+
+// ---- course list ----
+// courses matching the search box and filters, sorted by code
+function shown() {
+  const q = $('#q').value.trim().toLowerCase(), qs = q.replace(/\s+/g, '');
+  const fd = $('#fDept').value, fs = $('#fSlot').value, ft = $('#fType').value;
+  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs || slotsOf(c).includes(fs)) && (!ft || c.type === ft) &&
+    (!q || c.code.toLowerCase().replace(/\s+/g, '').includes(qs) || c.name.toLowerCase().includes(q) || insOf(c).some(i => i.toLowerCase().includes(q))))
+    .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+}
+// the latest offering's grades, all its sections pooled, as a thin bar
+function miniBar(c) {
+  const h = pastOf(c)[0]; if (!h) return '<span class="mt">none</span>';
+  const g = {}; for (const s of h.sections) for (const [k, n] of Object.entries(s.g)) g[k] = (g[k] || 0) + n;
+  const tot = Object.values(g).reduce((a, b) => a + b, 0), ps = parts(g).filter(p => p.n);
+  return `<div class="mini" title="${esc(semName(h.y, h.s))}, ${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${esc(semName(h.y, h.s))} · ${tot}</div>`;
+}
+function renderList() {
+  if (!D) return;
+  const rows = shown();
+  $('#cnt').textContent = `${rows.length} course${rows.length === 1 ? '' : 's'}`;
+  const inWL = new Set(WL.map(w => w.code));
+  const head = '<div class="rhead"><span>Code</span><span>Course · instructor</span><span>Dept</span><span>Type</span><span>Credits</span><span>Slot</span><span>Half</span><span>Last grades</span></div>';
+  $('#list').innerHTML = head + (rows.length ? rows.map(c => `<div class="row${c.code === sel ? ' on' : ''}${isBl(c.code) ? ' bl' : ''}" data-c="${esc(c.code)}" tabindex="0">
+    <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
+    <span><span class="nm">${esc(c.name)}</span><span class="ins">${insOf(c).length ? profLinks(insOf(c)) : '–'}</span></span>
+    <span>${esc(c.dept)}</span><span>${esc(c.type || '–')}</span><span>${c.credits ?? '–'}</span>
+    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}</span>
+    <span>${halfOf(c) ? HALF[halfOf(c)] : 'Full'}</span><span>${miniBar(c)}</span></div>`).join('') : '<div class="empty">No courses match.</div>');
+}
+
+// ---- grading bars ----
+// grades ASC reports: AA AP AB BB BC CC CD DD FF FR, plus AU (audit) and II (incomplete), which go in Other
+const BUCKETS = [
+  { k: 'top', l: 'AA/AP', c: 'var(--g1)', g: ['AA', 'AP'] },
+  { k: 'ab', l: 'AB', c: 'var(--g2)', g: ['AB'] },
+  { k: 'bb', l: 'BB', c: 'var(--yel)', g: ['BB'] },
+  { k: 'bc', l: 'BC', c: 'var(--org)', g: ['BC'] },
+  { k: 'low', l: 'Below', c: 'var(--red)', g: ['CC', 'CD', 'DD', 'FF', 'FR', 'XX', 'DX'] },
+];
+const KNOWN = new Set(BUCKETS.flatMap(b => b.g));
+const parts = g => {
+  const other = Object.entries(g).filter(([k]) => !KNOWN.has(k));
+  return [...BUCKETS.map(b => ({ ...b, n: b.g.reduce((a, x) => a + (g[x] || 0), 0) })),
+    { k: 'oth', l: `Other${other.length ? ` (${other.map(o => o[0]).join(', ')})` : ''}`, c: 'var(--gry)', n: other.reduce((a, o) => a + o[1], 0) }];
+};
+function gradeBar(g) {
+  const tot = Object.values(g).reduce((a, b) => a + b, 0);
+  const ps = parts(g);
+  const seg = p => {
+    const pc = p.n / tot * 100;
+    const label = pc >= 8 ? `${p.n} (${Math.round(pc)}%)` : pc >= 3 ? p.n : '';
+    return `<span class="${p.k === 'low' ? 'r' : ''}" style="width:${pc}%;background:${p.c}" title="${esc(p.l)}: ${p.n} (${pc.toFixed(1)}%)">${label}</span>`;
+  };
+  return { tot, html: `<div class="gbar">${ps.filter(p => p.n).map(seg).join('')}</div>${gradeTable(g, tot)}` };
+}
+// under every grade bar: a fold with the count of each grade letter, in ASC's order, then any other letters
+const GORDER = ['AA', 'AP', 'AB', 'BB', 'BC', 'CC', 'CD', 'DD', 'FR', 'FF'];
+function gradeTable(g, tot) {
+  const ks = [...GORDER.filter(k => k in g), ...Object.keys(g).filter(k => !GORDER.includes(k)).sort()];
+  if (!ks.length) return '';
+  const col = k => (BUCKETS.find(b => b.g.includes(k)) || { c: 'var(--gry)' }).c;
+  return `<details class="gd"><summary>Show details</summary><div class="scroll"><table>
+    <tr><th>Grade</th>${ks.map(k => `<th><i style="background:${col(k)}"></i>${esc(k)}</th>`).join('')}<th>Total</th></tr>
+    <tr><td class="mut">Count</td>${ks.map(k => `<td>${g[k]}</td>`).join('')}<td><b>${tot}</b></td></tr>
+    <tr><td class="mut">Share</td>${ks.map(k => `<td>${tot ? (g[k] / tot * 100).toFixed(1) : 0}%</td>`).join('')}<td>100%</td></tr></table></div></details>`;
+}
+const offerings = c => (c.history || []).map(h => ({ ...h, sections: h.sections.filter(s => Object.keys(s.g).length) })).filter(h => h.sections.length);
+const sameProf = (c, s) => { const now = new Set(insOf(c).map(norm)); return s.ins.some(i => now.has(norm(i))); };
+const LEGEND = `<span class="legend">${[...BUCKETS, { l: 'Other', c: 'var(--gry)' }].map(b => `<span><i style="background:${b.c}"></i>${b.l}</span>`).join('')}</span>`;
+// ---- M versions ----
+// "CODE (M)" is ASC's minor version of CODE. They stay separate; a student can combine their past grades
+// when every M section runs in the same slot with the same profs as a regular section.
+const twin = c => byCode[c.minor ? c.base : c.code + ' (M)'];
+const sameSec = (a, b) => a.slot === b.slot && a.ins.length > 0 && a.ins.map(norm).sort().join() === b.ins.map(norm).sort().join();
+const pair = c => c.minor ? [twin(c), c] : [c, twin(c)];   // [regular, M]
+const canCombine = c => { const [r, m] = pair(c); return !!(r && m) && m.sections.every(x => r.sections.some(y => sameSec(x, y))); };
+const COMB = new Set();   // regular codes whose grades are shown combined
+const isComb = c => COMB.has(pair(c)[0]?.code) && canCombine(c);
+// regular offerings, with each M section added into the regular section of the same term, slot and prof
+function combined(c) {
+  const [r, m] = pair(c), terms = new Map();
+  for (const h of offerings(r)) terms.set(h.y + '-' + h.s, { ...h, sections: h.sections.map(x => ({ ...x, g: { ...x.g } })) });
+  for (const h of offerings(m)) {
+    const t = terms.get(h.y + '-' + h.s) || terms.set(h.y + '-' + h.s, { y: h.y, s: h.s, sections: [] }).get(h.y + '-' + h.s);
+    for (const x of h.sections) {
+      const y = t.sections.find(y => !y.plusM && sameSec(x, y));
+      if (!y) { t.sections.push(x); continue; }
+      for (const [g, n] of Object.entries(x.g)) y.g[g] = (y.g[g] || 0) + n;
+      y.div = (y.div ? y.div + ' ' : '') + '+ M'; y.plusM = true;
+    }
+  }
+  return [...terms.values()].sort((a, b) => b.y - a.y || b.s - a.s);
+}
+const pastOf = c => isComb(c) ? combined(c) : offerings(c);
+// the last 2 offerings, then the rest folded under "Older"
+function history(c) {
+  const offs = pastOf(c);
+  if (!offs.length) return '<p class="none">No past grades on ASC.</p>';
+  const one = h => h.sections.map(s => {
+    const b = gradeBar(s.g);
+    const prof = !s.ins.length ? '<span class="mut">prof unknown</span>' : sameProf(c, s) ? `<b>${profLinks(s.ins)}</b>` : `${profLinks(s.ins)} <span class="mut">(different prof)</span>`;
+    return `<div class="gs"><div class="meta"><b>${semName(h.y, h.s)}${s.div ? ' ' + esc(s.div) : ''}</b><span>Slot ${esc(s.slot || '?')}</span><span>Total ${b.tot}</span><span>${prof}</span></div>${b.html}</div>`;
+  }).join('');
+  const old = offs.slice(2);
+  return offs.slice(0, 2).map(one).join('') + (old.length ? `<details class="older"><summary>Older (${old.length})</summary>${old.map(one).join('')}</details>` : '');
+}
+
+// ---- prerequisites ----
+const progsOf = r => r.p || PRE.progs.map((_, i) => i).filter(i => !r.px.includes(i));
+const applies = r => !MY.size || progsOf(r).some(i => MY.has(catOf(PRE.progs[i])));
+const codeKey = s => s.toUpperCase().replace(/\s+/g, '');
+// course expression: codes become links when the course runs this semester
+const exprHtml = x => `<span class="expr">${x.split(' ').map(t => {
+  if (/^(AND|OR|\(|\))$/.test(t)) return `<span class="op">${t === 'AND' ? 'and' : t === 'OR' ? 'or' : t}</span>`;
+  const c = D && D.courses.find(c => !c.minor && codeKey(c.code) === t);
+  const shown = c ? c.code : t.replace(/^([A-Z]+)(\d{3})$/, '$1 $2');
+  return c ? `<button class="cc" data-open="${esc(c.code)}" title="Running this semester: open it">${esc(shown)}</button>` : `<span class="cc">${esc(shown)}</span>`;
+}).join(' ')}</span>`;
+// programmes behind a fold, greyed: "All except …" when the set covers more than half
+const progFold = set => {
+  const all = PRE.progs.map((_, i) => i), name = i => MY.has(catOf(PRE.progs[i])) ? `<mark>${esc(PRE.progs[i])}</mark>` : esc(PRE.progs[i]);
+  const out = all.filter(i => !set.has(i));
+  const txt = set.size > all.length / 2 ? (out.length ? `All except ${out.map(name).join(', ')}` : 'All programmes') : [...set].sort((a, b) => a - b).map(name).join(', ');
+  return `<details class="progs"><summary>Programmes (${set.size})</summary>${txt}</details>`;
+};
+const CONS = [['Required', 'Required', 'req'], ['Not Required', 'Not required', 'no'], ['Conditional', 'Conditional', 'cond']];
+// one card per rule in the sheet. Rules for programmes the student didn't tick are left out, or shown faded on request.
+function prereqs(c) {
+  const rules = PRE.rules[codeKey(c.minor ? c.base : c.code)] || [];
+  const asc = c.prereq ? `<p>${esc(c.prereq)}</p>` : '';
+  const n = (k, w) => `${k} ${w}${k === 1 ? 'y' : 'ies'}`;
+  if (!rules.length) return asc + `<p class="cnts mut">${n(0, 'entr')} found.</p><p class="mut">Not in the prerequisite sheet.</p>`;
+  const mine = rules.filter(applies), hid = rules.length - mine.length;
+  const order = r => (r.t === 'e') * 10 + CONS.findIndex(x => x[0] === r.c);
+  const use = (PRE_ALL ? rules : mine).slice().sort((a, b) => order(a) - order(b));
+  const one = r => {
+    const cs = CONS.find(x => x[0] === r.c) || [r.c, r.c, ''];
+    return `<div class="pcard${applies(r) ? '' : ' bl'}">
+      <div class="ph">${r.t === 'e' ? 'Equivalent courses' : 'Prerequisites'}</div>
+      <div class="pcourses">${r.x ? exprHtml(r.x) : '<span class="nolist">No courses listed.</span>'}</div>
+      <div class="prow"><span class="k">Consent</span><span class="cl ${cs[2]}">${esc(cs[1])}</span></div>
+      <div class="prow"><span class="k">Department</span><div><span class="chip">${esc(r.d)}</span></div></div>
+      <div class="prow"><span class="k">Programmes</span><div>${progFold(new Set(progsOf(r)))}</div></div></div>`;
+  };
+  return asc + `<p class="cnts mut">${n(rules.length, 'entr')} found. ${n(use.length, 'entr')} listed.</p>` + (use.length ? use.map(one).join('') : '<p class="mut">No rule for your programme.</p>') +
+    (hid ? `<p class="mut" style="font-size:13px">${hid} rule${hid === 1 ? '' : 's'} for other programmes ${PRE_ALL ? 'shown faded' : 'hidden'}. <button class="lnk" id="bPreAll">${PRE_ALL ? 'Hide' : 'Show'}</button></p>` : '');
+}
+
+// division definitions: ASC repeats the course's whole table in every section, so rows are pooled and shown once
+function divDefs(c) {
+  const seen = new Set(), rows = [];
+  for (const s of c.sections) for (const r of s.divDef?.rows || []) { const k = JSON.stringify(r); if (!seen.has(k)) { seen.add(k); rows.push(r); } }
+  if (!rows.length) return '<p class="none">No division definition on ASC.</p>';
+  const w = Math.max(...rows.map(r => r.length));
+  return `<div class="scroll"><table class="dd">${rows.map(r => `<tr>${r.map((x, i) => `<td${i === r.length - 1 && r.length < w ? ` colspan="${w - r.length + 1}"` : ''}>${esc(x).replace(/,(?=\S)/g, ', ')}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+
+// ---- course detail ----
+function renderDetail() {
+  const c = byCode[sel]; if (!c) return;
+  const sl = slotsOf(c), inWL = WL.find(w => w.code === c.code);
+  const restr = (c.restr || []).map(r => `<tr><td>${esc(r.batch)}</td><td>${esc(r.dept)}</td><td>${esc(r.program)}</td><td>${esc(r.allowed)}</td></tr>`).join('');
+  const blk = (title, body, full, cls = '') => `<section class="blk${full ? ' full' : ''} ${cls}"><h3>${title}</h3>${body}</section>`;
+  $('#detail').innerHTML = `<section class="blk full"><button class="back" data-back="#list">Back to courses</button><div class="mut">${esc(c.dept)} · ${esc(c.deptName)}</div>
+  <h2${isBl(c.code) ? ' class="bl"' : ''}>${esc(c.code)}</h2>${isBl(c.code) ? '<span class="chip blk">Blacklisted</span>' : ''}<div style="font-size:16px">${esc(c.name)}</div>
+  <div class="kv">
+    <div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>L-T-P</small>${esc(c.ltp || '–')}</div>
+    <div><small>Type</small>${esc(c.type || '–')}${halfOf(c) ? ' · ' + HALF[halfOf(c)] : ''}</div><div><small>Slot</small>${esc(sl.join(', '))}</div>
+    <div class="w"><small>Category</small>${esc(c.cat || '–')}</div><div class="w"><small>Instructor</small>${insOf(c).length ? profLinks(insOf(c)) : '–'}</div>
+  </div>
+  <div class="add">${inWL ? `<span class="chip in">In plan, slot ${esc(inWL.slot)}</span><button data-rm="${esc(c.code)}">Remove</button>` :
+    `${sl.length > 1 ? `<select id="addSlot" aria-label="Slot to add in">${sl.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}<button class="pri" id="bAdd">Add to timetable</button>`}</div></section>
+  ${blk(`Past grading ${pastOf(c).length ? LEGEND : ''}${twin(c) ? `<label class="comb"><input type="checkbox" id="cbComb"${isComb(c) ? ' checked' : ''}${canCombine(c) ? '' : ' disabled'}> Combine with ${esc(twin(c).code)}${canCombine(c) ? '' : ' (slot or prof differs)'}</label>` : ''}`, history(c), false, 'short')}
+  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, prereqs(c), false, 'short')}
+  ${blk('Sections', `<div class="scroll"><table><tr><th>Div</th><th>Slot</th><th>Half</th><th>Instructor</th><th>Timings</th><th>Venue</th><th>Limit</th></tr>
+  ${c.sections.map(s => `<tr><td>${esc(s.div || '–')}</td><td>${esc(s.slot || '–')}</td><td>${s.half ? HALF[s.half] : 'Full'}</td><td>${profLinks(s.ins)}</td><td>${s.times.map(esc).join('<br>')}</td><td>${esc(s.venue)}</td><td>${esc(s.limit)}</td></tr>`).join('')}</table></div>`, true)}
+  ${blk('Who can register', restr ? `<div class="scroll"><table><tr><th>Batch</th><th>Dept</th><th>Program</th><th>Rule</th></tr>${restr}</table></div>` : '<p class="none">No registration restrictions on ASC.</p>')}
+  ${blk('Division definition', divDefs(c))}
+  ${blk('Description', c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>', true)}`;
+}
+
+// ---- timetable wishlist ----
+function addWL(code, slot) {
+  if (WL.some(w => w.code === code)) return;
+  const c = byCode[code];
+  WL.push({ code, slot: slot || slotsOf(c)[0], locked: false, name: c?.name || '', credits: c?.credits || 0, half: c ? halfOf(c) : '' });
+  saveWL(); renderPlan(); renderList(); renderDetail();
+}
+// clashes: two cards clash when their halves overlap and they share a slot, or their class times meet on the same day
+// slot overlap graph: each slot's usual class times (those listed by at least half its sections), and an edge
+// between two slots whose usual times meet. Courses clash only in the same slot or across an edge.
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const hm = (h, m, ap) => { h = +h; const p = /p/i.test(ap || ''); return (!ap ? (h < 8 ? h + 12 : h) : h === 12 ? (p ? 12 : 0) : p ? h + 12 : h) * 60 + +m; };   // no AM/PM: 1:00-7:59 means PM
+// one time string -> [{d, a, b}]. ASC writes "Mon-L1-14:00:00-16:55:00-Class Room : LH 301"; each range applies to the days named since the last one
+const parseT = t => {
+  const out = []; let days = [], last = -1;
+  for (const m of t.matchAll(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([ap]\.?m\.?)?\s*(?:-|–|to)\s*(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([ap]\.?m\.?)?/gi)) {
+    if (m[1]) { days.push(last = DAYS.indexOf(m[1].slice(0, 3).toLowerCase())); continue; }
+    const sap = m[4] || (!m[7] ? '' : /p/i.test(m[7]) && (+m[2] === 12 || (+m[5] !== 12 && +m[2] <= +m[5])) ? 'pm' : 'am');   // "11:30 - 12:25 PM", "2:00 - 5:00 PM"
+    const a = hm(m[2], m[3], sap), b = hm(m[5], m[6], m[7] || m[4]);
+    for (const d of days.length ? days : last >= 0 ? [last] : []) out.push({ d, a, b });
+    days = [];
+  }
+  return out;
+};
+const fmt = (d, x) => `${DAYS[d][0].toUpperCase()}${DAYS[d].slice(1)} ${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+// ASC tags each class time with its block: "Mon-1A-09:30:00-10:25:00", "Wed-X2-…", "Mon-XE-…" (a tutorial), "Tue-L2-…".
+// A block's slot: 8A -> 8, X2 -> X, L2 -> L2, XE -> XE.
+const tagOf = t => t.match(/^\s*[a-z]+-([0-9A-Z]+)-/i)?.[1] || '';
+const slotOfTag = tag => tag.replace(/^(\d+)[A-Z]$/, '$1').replace(/^X\d$/, 'X');
+// a planned course's class times: every time listed for its sections in the slot it was planned in, lectures and tutorials alike
+const blocksOf = w => (byCode[w.code]?.sections || []).filter(s => s.slot === w.slot)
+  .flatMap(s => s.times.flatMap(t => parseT(t).map(iv => ({ ...iv, tag: tagOf(t) }))));
+// two courses clash when they share a slot, a tagged block, or class times on the same day (a lab and the slots inside its hours)
+const clashAt = (a, b) => {
+  if (!overlap(a, b)) return null;
+  if (a.slot === b.slot) return 'same slot';
+  for (const x of blocksOf(a)) for (const y of blocksOf(b))
+    if ((x.tag && x.tag === y.tag) || (x.d === y.d && x.a < y.b && y.a < x.b)) return fmt(x.d, Math.max(x.a, y.a));
+  return null;
+};
+// blocks outside the course's own slot, such as a tutorial in XE
+const extraOf = w => [...new Map(blocksOf(w).filter(x => x.tag && slotOfTag(x.tag) !== w.slot).map(x => [x.tag, `${x.tag} ${fmt(x.d, x.a)}`])).values()];
+function renderPlan() {
+  $('#wlN').textContent = WL.length ? `(${WL.length})` : '';
+  const used = new Set(WL.map(w => w.slot));
+  const extra = [...used].filter(s => !PLACED.includes(s)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  // top picks: per slot, the first card, plus a card from the other half if the first is half-sem
+  const picked = new Set();
+  for (const slot of new Set(WL.map(w => w.slot))) { const p = []; for (const w of colOf(slot)) if (p.every(x => !overlap(x, w))) p.push(w); p.forEach(w => picked.add(w)); }
+  // for each card, the cards it clashes with; a clash is a problem when both are top picks, or a locked course is pushed out of the picks
+  const hits = new Map(WL.map(w => [w, WL.filter(x => x !== w).map(x => ({ x, at: clashAt(w, x) })).filter(h => h.at)]));
+  const bad = w => !isBl(w.code) && ((w.locked && !picked.has(w)) || (picked.has(w) && hits.get(w).some(h => picked.has(h.x) && !isBl(h.x.code))));
+  const nBad = WL.filter(bad).length;
+  const top = [...picked].reduce((a, w) => a + cr(w), 0);
+  const line = w => {
+    const h = hits.get(w); if (!h.length) return '';
+    return `<div class="cx">${picked.has(w) ? '' : '<b>Backup</b> · '}Clashes with ${h.map(z => esc(z.x.code) + (z.at === 'same slot' ? '' : ` (${esc(z.at)})`)).join(', ')}</div>`;
+  };
+  const card = slot => {
+    const items = colOf(slot), sum = items.reduce((a, w) => a + cr(w), 0);
+    return `<div class="col" data-slot="${esc(slot)}"><h4><span>Slot ${esc(slot)}</span><span class="mut">${items.length ? `${sum} cr` : ''}</span></h4>${WHEN[slot] ? `<div class="when">${WHEN[slot]}</div>` : ''}
+      ${items.some(w => w.locked && hits.get(w).some(h => h.x.slot === slot)) ? '<div class="alert">Clashes with a locked course</div>' : ''}
+      ${items.map(w => `<div class="wc${w.locked ? ' lk' : ''}${isBl(w.code) ? ' bl' : ''}${picked.has(w) ? '' : ' bk'}${bad(w) ? ' bad' : ''}" draggable="${!w.locked}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}"><b>${esc(w.code)}</b> <span class="mut">${cr(w)} cr</span> ${halfChip(halfW(w))}<div>${esc(byCode[w.code]?.name || w.name)}</div>${extraOf(w).length ? `<div class="cx">Also meets: ${esc(extraOf(w).join(', '))}</div>` : ''}${line(w)}
+        <div class="acts">${w.locked ? '' : `<button data-mv="-1" data-c="${esc(w.code)}" aria-label="Move ${esc(w.code)} up"${items.findIndex(x => !x.locked) === items.indexOf(w) ? ' disabled' : ''}>↑</button><button data-mv="1" data-c="${esc(w.code)}" aria-label="Move ${esc(w.code)} down"${items.indexOf(w) === items.length - 1 ? ' disabled' : ''}>↓</button>`}<button data-lock="${esc(w.code)}">${w.locked ? 'Unlock' : 'Lock'}</button><button data-open="${esc(w.code)}">Info</button><button data-rm="${esc(w.code)}">Remove</button></div></div>`).join('')}</div>`;
+  };
+  // the week: each cell shows its slot's top picks; backups are counted, not listed
+  const cell = ([slot, from, to, r0, r1]) => {
+    const items = colOf(slot), tops = items.filter(w => picked.has(w)), nb = items.length - tops.length;
+    return `<button class="cell${slot[0] === 'L' ? ' lab' : ''}${OPTIONAL.has(slot) ? ' opt' : ''}${items.length ? ' on' : ''}${tops.some(bad) ? ' bad' : ''}" data-cell="${esc(slot)}" style="grid-column:${from + 2}/${to + 2};grid-row:${r0 + 2}/${r1 + 2}" aria-label="Slot ${esc(slot)}, ${esc(WHEN[slot] || '')}${items.length ? ': ' + esc(tops.map(w => w.code).join(', ')) : ', empty'}">
+      <span class="sl"><span>${esc(slot)}</span><i>${esc(WHEN[slot] || '')}</i></span>
+      ${tops.length ? `<span class="cs">${tops.map(w => `<span class="tchip${w.locked ? ' lk' : ''}${bad(w) ? ' bad' : ''}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}">${esc(w.code)}</span>`).join('')}</span>` : ''}
+      ${nb ? `<span class="more">+${nb} backup${nb > 1 ? 's' : ''}</span>` : ''}</button>`;
+  };
+  const head = HOURS.map(([h, a, b]) => `<div class="hd" style="grid-column:${a + 2}/${b + 2};grid-row:1">${h}</div>`).join('') + '<div class="lunch">Lunch</div>';
+  const week = DAYS_ROW.map((day, d) => `<div class="dy" style="grid-column:1;grid-row:${2 + d * 2}/span 2">${day}</div>`).join('') + WEEK.map(cell).join('');
+  const mine = [...PLACED, ...extra].filter(s => used.has(s));
+  $('#grid').innerHTML = `<div class="weekwrap"><div class="week">${head}${week}</div></div>`
+    + (extra.length ? `<p class="mut" style="font-size:12px;margin:2px 0">Not in the weekly pattern: slot ${extra.map(esc).join(', ')}.</p>` : '')
+    + `<div class="th">Your slots</div>` + (mine.length ? `<div class="slots">${mine.map(card).join('')}</div>`
+      : '<p class="mut">Nothing planned yet. Tap a slot above to browse its courses, or add courses from the Courses tab.</p>');
+  $('#cAll').textContent = WL.reduce((a, w) => a + cr(w), 0);
+  $('#cTop').textContent = top;
+  $('#cLock').textContent = WL.filter(w => w.locked).reduce((a, w) => a + cr(w), 0);
+  $('#cClash').textContent = nBad;
+  $('#cClash').parentElement.classList.toggle('red', nBad > 0);
+}
+// hovering a card outlines the cards it clashes with
+$('#grid').addEventListener('mouseover', e => {
+  const c = e.target.closest('[data-x]'), xs = c ? c.dataset.x.split('|') : [];
+  document.querySelectorAll('.wc, .tchip').forEach(x => x.classList.toggle('hl', xs.includes(x.dataset.c)));
+});
+$('#grid').addEventListener('mouseleave', () => document.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')));
+// tapping a cell: a planned slot jumps to its cards; an empty one opens the course list filtered to that slot
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.cell'); if (!c) return;
+  const slot = c.dataset.cell, col = [...document.querySelectorAll('#grid .col')].find(x => x.dataset.slot === slot);
+  if (col) { col.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); col.classList.add('flash'); setTimeout(() => col.classList.remove('flash'), 1200); return; }
+  if (![...$('#fSlot').options].some(o => o.value === slot)) return toast(`No course runs in slot ${slot} this semester.`);
+  $('#fSlot').value = slot; tab('c'); renderList();
+});
+
+function moveWL(code, dir) {
+  const w = WL.find(x => x.code === code); if (!w || w.locked) return;
+  const col = colOf(w.slot), i = col.indexOf(w), o = col[i + dir];
+  if (!o || o.locked) return;
+  WL.splice(WL.indexOf(w), 1);
+  WL.splice(WL.indexOf(o) + (dir > 0 ? 1 : 0), 0, w);
+  saveWL(); renderPlan();
+  [...document.querySelectorAll(`.wc [data-mv="${dir}"]`)].find(b => b.dataset.c === code && !b.disabled)?.focus();
+}
+// drag and drop: a card moves only within its own slot column, and never above a locked card
+let dragCode = null;
+const dragged = () => WL.find(w => w.code === dragCode);
+const sameCol = e => { const col = e.target.closest('.col'), d = dragged(); return col && d && col.dataset.slot === d.slot ? d : null; };
+$('#grid').addEventListener('dragstart', e => {
+  const c = e.target.closest('.wc'); if (!c) return;
+  dragCode = c.dataset.c; c.classList.add('drag');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragCode);
+});
+$('#grid').addEventListener('dragend', () => { dragCode = null; document.querySelectorAll('.wc').forEach(x => x.classList.remove('drag', 'over')); });
+$('#grid').addEventListener('dragover', e => {
+  if (!sameCol(e)) return;
+  e.preventDefault();
+  document.querySelectorAll('.wc.over').forEach(x => x.classList.remove('over'));
+  const t = e.target.closest('.wc'); if (t && t.dataset.c !== dragCode) t.classList.add('over');
+});
+$('#grid').addEventListener('drop', e => {
+  const d = sameCol(e); if (!d) return;
+  e.preventDefault();
+  const tc = e.target.closest('.wc')?.dataset.c;
+  if (tc === d.code) return;
+  WL.splice(WL.indexOf(d), 1);
+  const t = WL.find(w => w.code === tc);
+  // drop on a card: go just above it; on a locked card: go just below the locked ones; on empty space: go to the end
+  const before = !t ? null : !t.locked ? t : colOf(d.slot).find(w => !w.locked);
+  if (before) WL.splice(WL.indexOf(before), 0, d); else WL.push(d);
+  saveWL(); renderPlan();
+});
+
+// ---- export / import ----
+const toast = s => { $('#msg').textContent = s; };
+const planRows = () => {
+  const slots = [...new Set([...PLACED, ...WL.map(w => w.slot)])];
+  return slots.flatMap(s => colOf(s).map((w, i) => {
+    const c = byCode[w.code];
+    return { Slot: w.slot, Position: i + 1, Code: w.code, Name: c?.name || w.name, Credits: cr(w), Half: HALF[halfW(w)] || 'Full', Locked: w.locked ? 'Y' : 'N', Instructors: c ? insOf(c).join(', ') : '', Type: c?.type || '' };
+  }));
+};
+const HEAD = ['Slot', 'Position', 'Code', 'Name', 'Credits', 'Half', 'Locked', 'Instructors', 'Type'];
+// Inside claude.ai the page can only save files through the downloads capability; on its own it uses a normal download link.
+let downloads;
+const getDownloads = () => downloads ??= (window.claude?.use ? claude.use('downloads').catch(() => null) : Promise.resolve('link'));
+async function saveFile(name, blob) {
+  const dl = await getDownloads();
+  if (dl === 'link') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); return 'ok'; }
+  if (!dl) return 'none';
+  try { await dl.save({ filename: name, data: blob }); return 'ok'; } catch (e) { return 'cancel'; }
+}
+$('#bExp').onclick = async () => {
+  if (!WL.length) return toast('Plan is empty.');
+  if (!window.XLSX) return toast('Excel library failed to load. Reload, or use Copy as table.');
+  const ws = XLSX.utils.json_to_sheet(planRows(), { header: HEAD });
+  ws['!cols'] = [6, 8, 10, 40, 8, 7, 30, 12].map(wch => ({ wch }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Timetable');
+  const blob = new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const r = await saveFile('course-plan.xlsx', blob);
+  toast(r === 'ok' ? `Exported ${WL.length} courses.` : r === 'none' ? 'Downloads are off here. Use Copy as table.' : 'Export cancelled.');
+};
+$('#bCopyT').onclick = async () => {
+  if (!WL.length) return toast('Plan is empty.');
+  const tsv = [HEAD, ...planRows().map(r => HEAD.map(h => String(r[h]).replace(/\s+/g, ' ')))].map(r => r.join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(tsv); toast('Copied. Paste into Excel or Sheets.'); } catch (e) { toast('The browser blocked copying.'); }
+};
+$('#bImpX').onclick = () => $('#fX').click();
+$('#fX').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!window.XLSX) return toast('Excel library failed to load. Reload the page.');
+  try {
+    const wb = XLSX.read(await f.arrayBuffer());
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]).filter(r => String(r.Code ?? '').trim());
+    if (!rows.length) return toast('No rows with a Code column.');
+    const seen = new Set(), got = [];
+    for (const r of rows.sort((a, b) => (+a.Position || 0) - (+b.Position || 0))) {
+      const code = String(r.Code).trim(); if (seen.has(code)) continue; seen.add(code);
+      const c = byCode[code];
+      got.push({ code, slot: String(r.Slot ?? '').trim() || (c ? slotsOf(c)[0] : 'None'), locked: /^y/i.test(String(r.Locked ?? '')), name: String(r.Name ?? c?.name ?? ''), credits: +r.Credits || c?.credits || 0,
+        half: /^1/.test(String(r.Half ?? '')) ? '1' : /^2/.test(String(r.Half ?? '')) ? '2' : /half/i.test(String(r.Half ?? '')) ? 'H' : '' });
+    }
+    WL = got; saveWL(); renderPlan(); renderList();
+    toast(`Imported ${WL.length} courses.`);
+  } catch (err) { toast('Could not read that spreadsheet.'); }
+};
+let clrArm = 0;
+$('#bClr').onclick = () => {
+  if (Date.now() - clrArm > 3000) { clrArm = Date.now(); return toast('Click Clear again to empty the plan.'); }
+  WL = []; saveWL(); renderPlan(); renderList(); toast('Plan cleared.');
+};
+
+// ---- events ----
+const narrow = () => window.matchMedia ? matchMedia('(max-width: 860px)').matches : innerWidth < 860;
+const tab = w => {
+  for (const [k, v, t] of [['c', '#vCourses', '#tCourses'], ['i', '#vIns', '#tIns'], ['p', '#vPlan', '#tPlan']]) { $(v).hidden = w !== k; $(t).setAttribute('aria-selected', w === k); }
+};
+document.addEventListener('click', e => {
+  if (e.target.id === 'bPreAll') { PRE_ALL = !PRE_ALL; return renderDetail(); }
+  const bk = e.target.closest('[data-back]'); if (bk) return $(bk.dataset.back).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const pf = e.target.closest('[data-prof]'); if (pf) return openProf(pf.dataset.prof, pf.matches('.irow'));
+  const mv = e.target.closest('[data-mv]'); if (mv) return moveWL(mv.dataset.c, +mv.dataset.mv);
+  const t = e.target.closest('.row[data-c], [data-rm], [data-lock], [data-open], #bAdd'); if (!t) return;
+  if (t.matches('.row')) { sel = t.dataset.c; renderDetail(); renderList(); if (narrow()) $('#detail').scrollIntoView({ behavior: 'smooth' }); }
+  else if (t.id === 'bAdd') addWL(sel, $('#addSlot')?.value);
+  else if (t.dataset.rm) { WL = WL.filter(w => w.code !== t.dataset.rm); saveWL(); renderPlan(); renderList(); renderDetail(); }
+  else if (t.dataset.lock) { const w = WL.find(x => x.code === t.dataset.lock); w.locked = !w.locked; saveWL(); renderPlan(); }
+  else if (t.dataset.open) { sel = t.dataset.open; tab('c'); renderDetail(); renderList(); $('#list .row.on')?.scrollIntoView?.({ block: 'nearest' }); $('#detail').scrollIntoView?.({ block: 'start' }); }
+});
+document.querySelectorAll('.mine input').forEach(x => x.checked = MY.has(x.value));
+const myProg = () => { $('#myProg').textContent = [...document.querySelectorAll('.mine input:checked')].map(x => x.parentElement.textContent.trim().replace(/ \(.*\)$/, '')).join(', ') || 'not set'; };
+myProg();
+document.querySelector('.mine').addEventListener('change', () => {
+  myProg();
+  MY = new Set([...document.querySelectorAll('.mine input:checked')].map(x => x.value));
+  try { localStorage.setItem('iitb-prog', JSON.stringify([...MY])); } catch (e) {}
+  renderDetail();
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'cbComb') return;
+  const k = pair(byCode[sel])[0].code; e.target.checked ? COMB.add(k) : COMB.delete(k); renderDetail();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.row, .irow')) e.target.click(); });
+['#q', '#fDept', '#fSlot', '#fType'].forEach(s => $(s).addEventListener('input', renderList));
+['#iq', '#iDept'].forEach(s => $(s).addEventListener('input', renderProfs));
+$('#tIns').onclick = () => { tab('i'); renderProfs(); };
+$('#tCourses').onclick = () => tab('c');
+$('#tPlan').onclick = () => { tab('p'); renderPlan(); };
+$('#bImport').onclick = () => $('#fData').click();
+$('#fData').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.courses) || !d.current) throw 0; load(d); idbPut(d); }
+  catch (err) { $('#status').textContent = 'Not a synced ASC file.'; }
+};
+$('#scr').textContent = SYNC_SCRIPT;
+$('#bSync').onclick = () => $('#dSync').showModal();
+$('#bClose').onclick = () => $('#dSync').close();
+$('#bCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(SYNC_SCRIPT); $('#cpMsg').textContent = 'Copied.'; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('#scr')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#cpMsg').textContent = 'Selected. Press Ctrl+C.'; }
+};
+// ---- ask Claude: the filtered courses with their last 2 offerings' grades, plus an editable prompt ----
+const ASK_MAX = 150;
+const pct = (n, t) => `${Math.round(n / t * 100)}%`;
+function askData() {
+  const list = shown(), use = list.slice(0, ASK_MAX);
+  const lines = use.map(c => {
+    const head = [c.code, c.name, c.type, c.credits ? `${c.credits} cr` : '', `slot ${slotsOf(c).join('/')}`, HALF[halfOf(c)] || '', `now: ${insOf(c).join(', ') || 'unknown'}`, isBl(c.code) ? 'BLACKLISTED, no credit for me' : ''].filter(Boolean).join(' | ');
+    const offs = offerings(c).slice(0, 2).flatMap(h => h.sections.map(s => {
+      const t = Object.values(s.g).reduce((a, b) => a + b, 0);
+      return `  ${semName(h.y, h.s)}${s.div ? ' ' + s.div : ''}, ${s.ins.join(', ') || 'prof unknown'}${s.ins.length ? (sameProf(c, s) ? ' (same prof)' : ' (different prof)') : ''}, ${t} graded: ` +
+        parts(s.g).filter(p => p.n).map(p => `${p.l} ${pct(p.n, t)}`).join(', ');
+    }));
+    return [head, ...(offs.length ? offs : ['  no past grades'])].join('\n');
+  });
+  return { n: list.length, used: use.length, text: lines.join('\n') };
+}
+function askFilters() {
+  const f = [$('#fDept').value && `department ${$('#fDept').value}`, $('#fSlot').value && `slot ${$('#fSlot').value}`, $('#fType').value && `type ${$('#fType').value}`, $('#q').value.trim() && `matching "${$('#q').value.trim()}"`].filter(Boolean);
+  return f.length ? f.join(', ') : 'all departments, slots and types';
+}
+$('#bAsk').onclick = () => {
+  if (!D) return;
+  const a = askData();
+  $('#akInfo').textContent = `${a.used} courses from your filters (${askFilters()})${a.n > a.used ? `, first ${ASK_MAX} of ${a.n}. Narrow the filters to include the rest` : ''}.`;
+  $('#akQ').value = `I'm choosing IIT Bombay courses for ${semName(D.current.year, D.current.sem)}. Below are running courses (${askFilters()}) with grade distributions from their last two offerings, from ASC.
+
+Find the courses with the most lenient grading: a high AA/AP + AB share and a low share below BC. Flag offerings taught by a different prof than now, and small classes where percentages are unreliable. Give a ranked top 10 with one line each.`;
+  $('#akMsg').textContent = ''; $('#dAsk').showModal();
+};
+$('#bAkClose').onclick = () => $('#dAsk').close();
+$('#bAkGo').onclick = async () => {
+  const full = `${$('#akQ').value.trim()}\n\nCourses:\n${askData().text}`;
+  let copied = true; try { await navigator.clipboard.writeText(full); } catch (e) { copied = false; }
+  // short prompts go straight into the new chat; long ones need a paste
+  const url = full.length < 6000 ? `https://claude.ai/new?q=${encodeURIComponent(full)}` : 'https://claude.ai/new';
+  const go = $('#akGo'); go.href = url; go.click();
+  if (!copied) { $('#akQ').value = full; $('#akQ').select(); }
+  $('#akMsg').textContent = copied ? 'Copied. If the chat box is empty, paste.' : 'Copy was blocked. The full text is in the box above; copy it from there.';
+};
+$('#bBl').onclick = () => { $('#blQ').value = BLT.join('\n'); $('#dBl').showModal(); };
+$('#bBlClose').onclick = () => $('#dBl').close();
+$('#bBlSave').onclick = () => {
+  setBL($('#blQ').value.split('\n'));
+  try { localStorage.setItem('iitb-bl', JSON.stringify(BLT)); } catch (e) {}
+  $('#dBl').close(); renderList(); renderPlan(); renderDetail(); toast(`${BL.size} course${BL.size === 1 ? '' : 's'} blacklisted.`);
+};
+renderPlan();
+idbGet().then(d => { if (d && Array.isArray(d.courses)) load(d); });
+}
+</script>
+</body>
+</html>

@@ -176,6 +176,8 @@ button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--pink);tex
 .tchip.lk{background:light-dark(#fde3ec,#4a1a2c)}
 .tchip.bad{background:var(--red);color:#fff}
 .tchip.hl{outline:2px solid var(--red)}
+.tchip.ex{background:none;border:1px dashed var(--mut);font-weight:500}.tchip.ex.bad{background:var(--red);border-color:var(--red);color:#fff}
+.chip.ex{background:none;border:1px dashed var(--mut)}
 .cell .more{font-size:10px;color:var(--mut)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
 .col.flash{outline:2px solid var(--pink);outline-offset:2px}
@@ -625,7 +627,15 @@ const idb = () => new Promise((res, rej) => { const r = indexedDB.open('iitb-cou
 const idbPut = async v => { try { (await idb()).transaction('kv', 'readwrite').objectStore('kv').put(v, 'data'); } catch (e) {} };
 const idbGet = async () => { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('data'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } };
 
-const slotsOf = c => [...new Set(c.sections.map(s => s.slot || 'None'))];
+// ASC files a course's tutorial or quiz hour (XE Mon 8:00, XA Wed 5:05, XB Fri 5:05) as a section of its own in slot X.
+// Such a section is moved to its real block and marked extra: it comes along with the course's main slot, which is the one you plan in.
+const EXTRA = new Set(['XE', 'XA', 'XB']);
+function fixExtras(c) {
+  for (const s of c.sections) { const t = [...new Set(s.times.map(x => x.match(/^\s*[a-z]+-([0-9A-Z]+)-/i)?.[1] || ''))]; if (t.length === 1 && EXTRA.has(t[0])) { s.slot = t[0]; s.extra = true; } }
+  if (c.sections.every(s => s.extra)) c.sections.forEach(s => { delete s.extra; });   // a course that only meets in XA is an XA course
+}
+const slotsOf = c => [...new Set(c.sections.filter(s => !s.extra).map(s => s.slot || 'None'))];
+const extrasOf = c => [...new Set(c.sections.filter(s => s.extra).map(s => s.slot))];
 const insOf = c => [...new Set(c.sections.flatMap(s => s.ins))];
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
 const cr = w => (byCode[w.code]?.credits ?? w.credits) || 0;
@@ -716,12 +726,16 @@ let SRC = 'mine';
 function load(data, src = 'mine') {
   D = data; byCode = {}; SRC = src;
   PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
-  for (const c of D.courses) byCode[c.code] = c;
+  for (const c of D.courses) { fixExtras(c); byCode[c.code] = c; }
+  // plans saved before the fix may hold such a course in X or in its extra slot: move it to its main slot
+  let moved = false;
+  for (const w of WL) { const c = byCode[w.code]; if (c && extrasOf(c).length && slotsOf(c).length && !slotsOf(c).includes(w.slot) && (w.slot === 'X' || extrasOf(c).includes(w.slot))) { w.slot = slotsOf(c)[0]; moved = true; } }
+  if (moved) saveWL();
   showFresh();
   // a reload keeps the filters the student had chosen, where the new data still has them
   const opt = (el, vals, first) => { const was = el.value; el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join(''); if (vals.some(v => v[0] === was)) el.value = was; };
   opt($('#fDept'), [...new Map(D.depts.map(d => [d.prefix.split(',')[0], d.name])).entries()].map(([p, n]) => [p, `${p} · ${n}`]), 'All departments');
-  const sl = [...new Set(D.courses.flatMap(slotsOf))].sort((a, b) => (isNaN(a) - isNaN(b)) || (+a - +b) || a.localeCompare(b));
+  const sl = [...new Set(D.courses.flatMap(c => [...slotsOf(c), ...extrasOf(c)]))].sort((a, b) => (isNaN(a) - isNaN(b)) || (+a - +b) || a.localeCompare(b));
   const was = slotSel();
   $('#fSlot').innerHTML = sl.map(s => `<label><input type="checkbox" value="${esc(s)}"${was.includes(s) ? ' checked' : ''}>${esc(s)}</label>`).join(''); slotSum();
   opt($('#fType'), [...new Set(D.courses.map(c => c.type))].filter(Boolean).sort().map(t => [t, t]), 'All types');
@@ -744,7 +758,7 @@ function setSlots(vals) { document.querySelectorAll('#fSlot input').forEach(i =>
 function shown() {
   const q = $('#q').value.trim().toLowerCase(), qs = q.replace(/\s+/g, '');
   const fd = $('#fDept').value, fs = slotSel(), ft = $('#fType').value, fc = $('#fCat').value;
-  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs.length || slotsOf(c).some(x => fs.includes(x))) && (!ft || c.type === ft) && (!fc || c.cat === fc) &&
+  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs.length || [...slotsOf(c), ...extrasOf(c)].some(x => fs.includes(x))) && (!ft || c.type === ft) && (!fc || c.cat === fc) &&
     (!q || c.code.toLowerCase().replace(/\s+/g, '').includes(qs) || c.name.toLowerCase().includes(q) || insOf(c).some(i => i.toLowerCase().includes(q))))
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 }
@@ -765,7 +779,7 @@ function renderList() {
     <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
     <span><span class="nm">${esc(c.name)}</span><span class="ins">${insOf(c).length ? profLinks(insOf(c)) : '–'}</span></span>
     <span>${esc(c.dept)}</span><span>${esc(c.type || '–')}</span><span>${c.credits ?? '–'}</span>
-    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}</span>
+    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets in ${esc(s)}, ${esc(WHEN[s] || '')}">+${esc(s)}</span>`).join('')}</span>
     <span>${halfOf(c) ? HALF[halfOf(c)] : 'Full'}</span><span>${miniBar(c)}</span></div>`).join('') : '<div class="empty">No courses match.</div>');
 }
 
@@ -906,7 +920,7 @@ function renderDetail() {
   <h2${isBl(c.code) ? ' class="bl"' : ''}>${esc(c.code)}</h2>${isBl(c.code) ? '<span class="chip blk">Blacklisted</span>' : ''}<div style="font-size:16px">${esc(c.name)}</div>
   <div class="kv">
     <div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>L-T-P</small>${esc(c.ltp || '–')}</div>
-    <div><small>Type</small>${esc(c.type || '–')}${halfOf(c) ? ' · ' + HALF[halfOf(c)] : ''}</div><div><small>Slot</small>${esc(sl.join(', '))}</div>
+    <div><small>Type</small>${esc(c.type || '–')}${halfOf(c) ? ' · ' + HALF[halfOf(c)] : ''}</div><div><small>Slot</small>${esc(sl.join(', '))}${extrasOf(c).map(s => ` <span class="mut">+ ${esc(s)} (${esc(WHEN[s] || '')})</span>`).join('')}</div>
     <div class="w"><small>Category</small>${esc(c.cat || '–')}</div><div class="w"><small>Instructor</small>${insOf(c).length ? profLinks(insOf(c)) : '–'}</div>
   </div>
   <div class="add">${inWL ? `<span class="chip in">In plan, slot ${esc(inWL.slot)}</span><button data-rm="${esc(c.code)}">Remove</button>` :
@@ -950,7 +964,7 @@ const fmt = (d, x) => `${DAYS[d][0].toUpperCase()}${DAYS[d].slice(1)} ${String(M
 const tagOf = t => t.match(/^\s*[a-z]+-([0-9A-Z]+)-/i)?.[1] || '';
 const slotOfTag = tag => tag.replace(/^(\d+)[A-Z]$/, '$1').replace(/^X\d$/, 'X');
 // a planned course's class times: every time listed for its sections in the slot it was planned in, lectures and tutorials alike
-const blocksOf = w => (byCode[w.code]?.sections || []).filter(s => s.slot === w.slot)
+const blocksOf = w => (byCode[w.code]?.sections || []).filter(s => s.slot === w.slot || s.extra)
   .flatMap(s => s.times.flatMap(t => parseT(t).map(iv => ({ ...iv, tag: tagOf(t) }))));
 // two courses clash when they share a slot, a tagged block, or class times on the same day (a lab and the slots inside its hours)
 const clashAt = (a, b) => {
@@ -988,9 +1002,12 @@ function renderPlan() {
   // the week: each cell shows its slot's top picks; backups are counted, not listed
   const cell = ([slot, from, to, r0, r1]) => {
     const items = colOf(slot), tops = items.filter(w => picked.has(w)), nb = items.length - tops.length;
-    return `<button class="cell${slot[0] === 'L' ? ' lab' : ''}${OPTIONAL.has(slot) ? ' opt' : ''}${items.length ? ' on' : ''}${tops.some(bad) ? ' bad' : ''}" data-cell="${esc(slot)}" style="grid-column:${from + 2}/${to + 2};grid-row:${r0 + 2}/${r1 + 2}" aria-label="Slot ${esc(slot)}, ${esc(WHEN[slot] || '')}${items.length ? ': ' + esc(tops.map(w => w.code).join(', ')) : ', empty'}">
+    // top picks planned elsewhere that also meet here, such as an XE tutorial: dashed, red when they clash with something in this cell
+    const ex = [...picked].filter(w => w.slot !== slot && blocksOf(w).some(x => x.tag && slotOfTag(x.tag) === slot));
+    const exBad = w => !isBl(w.code) && [...tops, ...ex].some(x => x !== w && !isBl(x.code) && hits.get(w).some(h => h.x === x));
+    return `<button class="cell${slot[0] === 'L' ? ' lab' : ''}${OPTIONAL.has(slot) ? ' opt' : ''}${items.length || ex.length ? ' on' : ''}${tops.some(bad) || ex.some(exBad) ? ' bad' : ''}" data-cell="${esc(slot)}" style="grid-column:${from + 2}/${to + 2};grid-row:${r0 + 2}/${r1 + 2}" aria-label="Slot ${esc(slot)}, ${esc(WHEN[slot] || '')}${items.length || ex.length ? ': ' + esc([...tops.map(w => w.code), ...ex.map(w => `${w.code} (also meets here)`)].join(', ')) : ', empty'}">
       <span class="sl"><span>${esc(slot)}</span><i>${esc(WHEN[slot] || '')}</i></span>
-      ${tops.length ? `<span class="cs">${tops.map(w => `<span class="tchip${w.locked ? ' lk' : ''}${bad(w) ? ' bad' : ''}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}">${esc(w.code)}</span>`).join('')}</span>` : ''}
+      ${tops.length || ex.length ? `<span class="cs">${tops.map(w => `<span class="tchip${w.locked ? ' lk' : ''}${bad(w) ? ' bad' : ''}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}">${esc(w.code)}</span>`).join('')}${ex.map(w => `<span class="tchip ex${exBad(w) ? ' bad' : ''}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}" title="${esc(w.code)} is planned in slot ${esc(w.slot)} and also meets here">${esc(w.code)}</span>`).join('')}</span>` : ''}
       ${nb ? `<span class="more">+${nb} backup${nb > 1 ? 's' : ''}</span>` : ''}</button>`;
   };
   const head = HOURS.map(([h, a, b]) => `<div class="hd" style="grid-column:${a + 2}/${b + 2};grid-row:1">${h}</div>`).join('') + '<div class="lunch">Lunch</div>';
@@ -1178,7 +1195,7 @@ const pct = (n, t) => `${Math.round(n / t * 100)}%`;
 function askData() {
   const list = shown(), use = list.slice(0, ASK_MAX);
   const lines = use.map(c => {
-    const head = [c.code, c.name, c.type, c.credits ? `${c.credits} cr` : '', `slot ${slotsOf(c).join('/')}`, HALF[halfOf(c)] || '', `now: ${insOf(c).join(', ') || 'unknown'}`, isBl(c.code) ? 'BLACKLISTED, no credit for me' : ''].filter(Boolean).join(' | ');
+    const head = [c.code, c.name, c.type, c.credits ? `${c.credits} cr` : '', `slot ${slotsOf(c).join('/')}${extrasOf(c).length ? ` + ${extrasOf(c).join('/')}` : ''}`, HALF[halfOf(c)] || '', `now: ${insOf(c).join(', ') || 'unknown'}`, isBl(c.code) ? 'BLACKLISTED, no credit for me' : ''].filter(Boolean).join(' | ');
     const offs = offerings(c).slice(0, 2).flatMap(h => h.sections.map(s => {
       const t = Object.values(s.g).reduce((a, b) => a + b, 0);
       return `  ${semName(h.y, h.s)}${s.div ? ' ' + s.div : ''}, ${s.ins.join(', ') || 'prof unknown'}${s.ins.length ? (sameProf(c, s) ? ' (same prof)' : ' (different prof)') : ''}, ${t} graded: ` +

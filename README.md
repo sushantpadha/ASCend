@@ -2,6 +2,8 @@
 
 A viewer for IITB's running courses: course details, past grading stats, prerequisites, instructor history, and a week timetable planner with clash checks.
 
+> Requires you to pull data from ASC after logging in and running a script; produces a [json](https://x.com/realarmaansidhu/status/2068461561060929786) file.
+
 ## Use
 
 1. Open the site and press **Sync from ASC**.

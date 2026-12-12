@@ -6,6 +6,7 @@
 <title>ASCend · IITB courses</title>
 <meta name="description" content="Browse IIT Bombay running courses with past grade distributions, prerequisites and instructor history, and plan a clash-free timetable. Data comes from your own ASC login and stays in your browser.">
 <meta name="theme-color" content="#0a2540">
+<script>try { document.documentElement.dataset.th = localStorage.getItem('iitb-theme') || 'ocean'; } catch (e) { document.documentElement.dataset.th = 'ocean'; }</script>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a2540'/%3E%3Crect x='7' y='9' width='5' height='14' rx='1' fill='%2313d65a'/%3E%3Crect x='14' y='13' width='5' height='10' rx='1' fill='%23f2c230'/%3E%3Crect x='21' y='17' width='5' height='6' rx='1' fill='%23ff5c8a'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A course browser for IIT Bombay running courses, loaded from data each student syncs from the ASC portal with their own login. Filter by department, slot and type, see credits, sections, half-semester runs, registration rules, prerequisites from the prerequisite sheet filtered by the student's programme, and past grade distributions as coloured bars, and plan a semester on a slot-by-slot board with drag-and-drop, locked core courses and Excel import and export.">
@@ -13,6 +14,17 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#e5484d;--gry:light-dark(#c9d2dd,#34465c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* themes: --sea is the top bar, --on-bar its text, --sky the bar's secondary text, --pink the accent.
+   Dark-bar themes follow the device's light or dark mode below the bar; light themes stay light. */
+:root{--on-bar:#fff;--hl:color-mix(in srgb,var(--pink) 10%,var(--card));--tint:color-mix(in srgb,var(--pink) 14%,var(--card))}
+:root[data-th=ocean]{--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
+:root[data-th=plum]{--sea:#3a1838;--sky:#ffc4a3;--pink:#f2683c;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
+:root[data-th=forest]{--sea:#13382b;--sky:#b9e4a1;--pink:#e0663f;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
+:root[data-th=midnight]{color-scheme:dark;--sea:#0b0b0f;--sky:#b8b5ff;--pink:#8b7bff;--bg:#121216;--card:#1b1b21;--line:#2c2c35;--mut:#9b9aa8;--ink:#ececf1}
+:root[data-th=paper]{color-scheme:light;--sea:#ede6d8;--on-bar:#2c2822;--sky:#7a6a55;--pink:#c2410c;--bg:#faf8f3;--card:#fffdf9;--line:#e6dfd2;--mut:#776f63;--ink:#2c2822}
+:root[data-th=mint]{color-scheme:light;--sea:#d9f0e6;--on-bar:#0f3a2c;--sky:#2f7a5e;--pink:#0e9f75;--bg:#f5fbf8;--card:#fff;--line:#d6e9e0;--mut:#57756a;--ink:#0f2e24}
+:root[data-th=lilac]{color-scheme:light;--sea:#e9e3fb;--on-bar:#2e1f5e;--sky:#6b55b5;--pink:#7c3aed;--bg:#f9f8fe;--card:#fff;--line:#e3def4;--mut:#6b6585;--ink:#221a40}
+:root[data-th=peach]{color-scheme:light;--sea:#fde3d3;--on-bar:#5a2412;--sky:#a24a2a;--pink:#e5484d;--bg:#fffaf6;--card:#fff;--line:#f2e0d4;--mut:#80655a;--ink:#3a1a10}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -27,34 +39,66 @@ td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertic
 th{font-weight:600;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{background:var(--sea);color:#fff;padding:12px max(12px,calc(50% - 620px)) 0}
-header h1{font-weight:300;font-size:clamp(22px,4vw,32px);line-height:1.1;margin:0 0 2px}
+/* top bar: title with theme, back and forward on the right; tabs below on the left, sync status and buttons on the right.
+   It stays on screen while scrolling (on phones only the tab row does: see stick() in the script). */
+header{--hb:32px;background:var(--sea);color:var(--on-bar);padding:10px max(12px,calc(50% - 620px)) 0;position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px 16px}
+/* second row: tabs left, sync right; when they don't fit, the sync part goes above the tabs */
+/* with wrap-reverse, flex-start is the bottom: the tabs sit on the bar's lower edge */
+.hrow2{flex-wrap:wrap-reverse;align-items:flex-start;margin-top:6px}
+#sem{color:var(--sky);font-size:14px;margin-top:2px}
+header h1{font-weight:300;font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0}
+.tools{flex:none;display:flex;gap:8px;align-items:center}
+/* round buttons, and the theme pill with the same corner radius */
+.tools button,.thm{height:var(--hb);min-height:0;border:0;border-radius:calc(var(--hb) / 2);background:color-mix(in srgb,var(--on-bar) 14%,transparent);color:var(--on-bar)}
+.tools button{flex:none;width:var(--hb);padding:0;display:grid;place-items:center}
+.tools button:hover:not(:disabled),.thm:hover{background:color-mix(in srgb,var(--on-bar) 26%,transparent)}
+.tools button:disabled{opacity:.35;cursor:default}
+.tools svg{width:18px;height:18px;fill:currentColor}
+.thm{position:relative;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 8px;font-size:13px;font-weight:600;cursor:pointer}
+.thm svg{width:20px;height:20px;fill:var(--pink)}
+.thm .sun{display:none}
+:root:is([data-th=paper],[data-th=mint],[data-th=lilac],[data-th=peach]) .thm .sun{display:block}
+:root:is([data-th=paper],[data-th=mint],[data-th=lilac],[data-th=peach]) .thm .moon{display:none}
+/* the real picker is a native select laid over the pill */
+.thm select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0;border:0}
+.thm select :is(option,optgroup){color:var(--ink);background:var(--card)}
+.thm:has(select:focus-visible){outline:2px solid var(--pink);outline-offset:2px}
+.side{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;padding-bottom:6px}
 #status{color:var(--sky);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
-.fresh{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#fff;background:#ffffff1f;border-radius:999px;padding:2px 4px 2px 10px}
-.fresh.old{background:#b7791f}.fresh.stale{background:#c53030}
-.fresh button{min-height:0;padding:1px 10px;font-size:12px;border-radius:999px;background:#fff;color:var(--sea);border:0;font-weight:600}
-.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.bar button{background:transparent;border-color:#ffffff44;color:#fff}
-.bar button.pri{background:var(--pink);border-color:var(--pink)}
-header{padding-bottom:6px}
-nav{display:flex;gap:4px;padding:4px max(12px,calc(50% - 620px)) 0;background:var(--sea);position:sticky;top:0;z-index:20}
-#list,#ilist,#detail,#pf{scroll-margin-top:52px}
-nav button{border:0;border-radius:8px 8px 0 0;background:#ffffff14;color:#cfe6f7;padding:6px 14px;min-height:0}
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--on-bar);background:color-mix(in srgb,var(--on-bar) 12%,transparent);border-radius:999px;padding:2px 4px 2px 10px}
+.fresh.old{background:#b7791f;color:#fff}.fresh.stale{background:#c53030;color:#fff}
+.fresh button{min-height:0;padding:1px 10px;font-size:12px;border-radius:999px;background:var(--on-bar);color:var(--sea);border:0;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:6px}
+.bar button{background:transparent;border-color:color-mix(in srgb,var(--on-bar) 30%,transparent);color:var(--on-bar);min-height:30px;padding:3px 10px}
+.bar button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+nav{display:flex;gap:4px}
+#list,#ilist,#chead,#detail,#pf{scroll-margin-top:calc(var(--hh,96px) + 8px)}
+nav button{border:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,var(--on-bar) 9%,transparent);color:color-mix(in srgb,var(--on-bar) 80%,var(--sea));padding:6px 14px;min-height:0}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
 
 main{max-width:1240px;margin:0 auto;padding:12px}
-#vCourses{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#vCourses{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+#vCourses>.filters,#vCourses>#detail{grid-column:1/-1}
+/* course list left, course header right, side by side at the same height */
+/* right column: header box with the sections box below it; the list on the left stretches to its height */
+#vCourses>#list{contain:size;max-height:none;min-height:calc(5 * 49px + 30px)}
+/* fixed row height, so the list keeps its length; the header box fits its content and past grading scrolls in the rest */
+#chead{height:620px;display:flex;flex-direction:column;gap:12px}
+#chead>.blk:first-child{flex:none}
+#chead>.blk.short{flex:1 1 0;min-height:0;max-height:none}
+@media(min-width:861px){#chead .kv{grid-template-columns:repeat(5,minmax(0,1fr))}#chead .kv .w{grid-column:span 2}#chead .kv .w+.w{grid-column:span 3}}
 .mine{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:13px}
 .mine summary{cursor:pointer;font-weight:600}.mine summary span{font-weight:400}
 .mine p{margin:4px 0 6px;font-size:12px}
 .mine label{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 2px 0;white-space:nowrap;cursor:pointer}
 .mine input{min-height:0;margin:0;accent-color:var(--pink);width:16px;height:16px}
 #vIns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start}
-#vIns .ileft{position:sticky;top:52px}
+#vIns .ileft{position:sticky;top:calc(var(--hh,96px) + 8px)}
 #ilist{max-height:calc(100vh - 160px)!important}
 #pf{font-size:13px;min-height:200px}
 .pfn{font-size:22px;margin:0 0 4px}
-.irow.on{background:light-dark(#eaf5ff,#13263d)}
+.irow.on{background:var(--hl)}
 .back{display:none}
 .filters{display:grid;gap:6px;margin:0}
 .fsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -79,17 +123,17 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .lhead button{min-height:28px;padding:2px 10px;font-size:13px}
 /* course scroller: a table-like list 5 rows tall */
 #list{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
-.row,.rhead{display:grid;grid-template-columns:80px minmax(0,1fr) 38px 84px 40px 66px 58px 96px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.row,.rhead{display:grid;grid-template-columns:80px minmax(0,1fr) 38px 84px 40px 66px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);font-size:13px}
 .rhead{position:sticky;top:0;z-index:1;background:var(--card);color:var(--mut);font-size:12px;font-weight:600;padding:6px 12px}
 .row{cursor:pointer;min-height:49px}
-.row:hover,.row.on{background:light-dark(#eaf5ff,#13263d)}
+.row:hover,.row.on{background:var(--hl)}
 .row .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .ins{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .sl{white-space:normal}
 /* instructor list, same height as the course list */
 #ilist{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
 .irow{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);min-height:49px;cursor:pointer;font-size:13px}
-.irow:hover{background:light-dark(#eaf5ff,#13263d)}
+.irow:hover{background:var(--hl)}
 .irow .inm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow .imeta{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}
@@ -97,7 +141,7 @@ button.pl:hover{color:var(--pink)}
 .mini{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--gry)}
 .mini span{height:100%}
 .mt{font-size:11px;color:var(--mut);margin-top:2px}
-.chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;background:light-dark(#e3eef9,#1a3150);margin-right:4px;white-space:nowrap}
+.chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;background:var(--tint);margin-right:4px;white-space:nowrap}
 .chip.in{background:var(--pink);color:#fff}
 .bl b,.bl .nm,h2.bl{text-decoration:line-through}.bl{opacity:.55}
 .chip.blk{background:var(--gry);color:#fff;text-decoration:none}
@@ -108,18 +152,19 @@ button.pl:hover{color:var(--pink)}
 .blk.full{grid-column:1/-1}
 .blk.short{max-height:min(50vh,440px);overflow:auto}.blk.short h3{position:sticky;top:-12px;background:var(--card);z-index:1;padding-top:12px;margin-top:-12px}
 .blk>.empty{padding:20px}
-#detail h2{font-size:24px;line-height:1.1;margin:0}
-#detail h3{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+#chead h2{font-size:24px;line-height:1.1;margin:0}
+#detail h3,#chead h3{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .none{color:var(--mut);margin:4px 0}
-#detail .add{margin:12px 0 2px}
-#detail .gs+.gs{padding-top:6px;border-top:1px dashed var(--line)}
+#chead .add{margin:12px 0 2px}
+#detail .gs+.gs,#chead .gs+.gs{padding-top:6px;border-top:1px dashed var(--line)}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(64px,max-content)) minmax(0,1fr) minmax(0,2fr);gap:6px 18px;margin:8px 0}
 @media(max-width:860px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv .w{grid-column:span 2}}
 @media(max-width:560px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kv div{border-left:3px solid var(--sky);padding-left:8px}.kv small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
 .add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .legend{display:inline-flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:400;color:var(--mut)}
-.comb{font-size:12px;font-weight:400;color:var(--mut);margin-left:auto}
+.comb{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:400;color:var(--mut);margin-left:auto;cursor:pointer}
+.comb input{min-height:0;width:14px;height:14px;margin:0;padding:0;accent-color:var(--pink)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px}
 .gs{margin:0 0 8px}
 .gs .meta{font-size:13px;display:flex;flex-wrap:wrap;gap:0 10px}
@@ -146,7 +191,7 @@ details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 
 .cl.cond{background:light-dark(#fff6da,#3a3010);color:light-dark(#8a6a00,#f2c230)}
 .pcard.bl b{text-decoration:none}
 .expr{line-height:1.9}
-.cc{display:inline-block;font-size:12px;line-height:1.5;border-radius:6px;padding:0 6px;background:light-dark(#e3eef9,#1a3150);white-space:nowrap}
+.cc{display:inline-block;font-size:12px;line-height:1.5;border-radius:6px;padding:0 6px;background:var(--tint);white-space:nowrap}
 button.cc{border:1px solid var(--pink);min-height:0;color:var(--pink);font-weight:600}
 .op{font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--mut);margin:0 3px}
 .nolist{color:var(--mut);font-style:italic}
@@ -172,7 +217,7 @@ button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--pink);tex
 .cell .sl{font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px}
 .cell .sl i{font-style:normal;font-weight:400}
 .cell .cs{display:flex;flex-wrap:wrap;gap:2px}
-.tchip{font-size:11px;font-weight:600;line-height:1.5;border-radius:4px;padding:0 4px;background:light-dark(#e3eef9,#1a3150);white-space:nowrap}
+.tchip{font-size:11px;font-weight:600;line-height:1.5;border-radius:4px;padding:0 4px;background:var(--tint);white-space:nowrap}
 .tchip.lk{background:light-dark(#fde3ec,#4a1a2c)}
 .tchip.bad{background:var(--red);color:#fff}
 .tchip.hl{outline:2px solid var(--red)}
@@ -210,20 +255,25 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 
 /* ---- phones and small tablets ---- */
 @media (max-width:860px){
-  header{padding:10px 12px 8px}
+  header{padding:10px 12px 0}
+  nav{width:100%}
   header h1{font-size:22px}
   #status{font-size:13px}
-  .bar{gap:6px}.bar button{flex:1 1 auto}
-  nav{padding:6px 8px 0}
+  .side{width:100%;justify-content:flex-start;padding-bottom:2px}.bar{gap:6px;width:100%}.bar button{flex:1 1 auto}
+  .thm span{display:none}.thm{padding:0;width:var(--hb);justify-content:center}
   nav button{flex:1;padding:9px 6px;font-size:14px}
   main{padding:10px}
   .fsel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fsel #fDept{grid-column:1/-1}
   /* same scrollable table, fewer columns: code, course and instructor, credits, slot, last grades */
-  .row,.rhead{grid-template-columns:64px minmax(0,1fr) 26px 46px 58px;gap:6px;padding-left:10px;padding-right:10px}
-  .row>:is(:nth-child(3),:nth-child(4),:nth-child(7)),.rhead>:is(:nth-child(3),:nth-child(4),:nth-child(7)){display:none!important}
+  .row,.rhead{grid-template-columns:64px minmax(0,1fr) 26px 46px;gap:6px;padding-left:10px;padding-right:10px}
+  .row>:is(:nth-child(3),:nth-child(4)),.rhead>:is(:nth-child(3),:nth-child(4)){display:none!important}
   .row .mt{font-size:10px}
-  .rhead>:nth-child(5),.rhead>:nth-child(8){font-size:0}
-  .rhead>:nth-child(5)::after{content:"Cr";font-size:12px}.rhead>:nth-child(8)::after{content:"Grades";font-size:12px}
+  .rhead>:nth-child(5){font-size:0}
+  .rhead>:nth-child(5)::after{content:"Cr";font-size:12px}
+  #vCourses{grid-template-columns:minmax(0,1fr)}
+  #vCourses>#list{contain:none;min-height:0;max-height:calc(5 * 49px + 30px)}
+  #chead{height:auto}
+  #chead>.blk.short{flex:none}
   #vIns{grid-template-columns:minmax(0,1fr)}
   #vIns .ileft{position:static}
   #ilist{max-height:55vh!important}
@@ -249,20 +299,30 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 </head>
 <body>
 <header>
-  <h1>IITB running courses</h1>
-  <div id="status">Loading course data…</div>
-  <div class="bar">
-    <button class="pri" id="bSync">Sync from ASC</button>
-    <button id="bImport">Import file</button>
-    <button id="bBl">Blacklist</button>
-    <input type="file" id="fData" accept=".json,application/json" hidden>
+  <div class="hrow">
+  <div class="ttl"><h1>IITB running courses</h1><div id="sem"></div></div>
+  <div class="tools">
+    <label class="thm" title="Colour theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2a9 9 0 1 0 9.7 11.6A7.5 7.5 0 0 1 12.3 2z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4-2.8 2.8z"/></svg><span id="thmName">Ocean</span><select id="theme" aria-label="Colour theme"><optgroup label="Dark bar"><option value="ocean">Ocean</option><option value="plum">Plum</option><option value="forest">Forest</option><option value="midnight">Midnight</option></optgroup><optgroup label="Light"><option value="paper">Paper</option><option value="mint">Mint</option><option value="lilac">Lilac</option><option value="peach">Peach</option></optgroup></select></label>
+    <button id="hBack" title="Back to the previous course or instructor (Alt+Left)" aria-label="Back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg></button><button id="hFwd" title="Forward (Alt+Right)" aria-label="Forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h12.17l-5.59-5.59L12 4l8 8-8 8-1.41-1.41L16.17 13H4z"/></svg></button>
+  </div>
+  </div>
+  <div class="hrow hrow2">
+  <nav role="tablist">
+    <button role="tab" id="tCourses" aria-selected="true">Courses</button>
+    <button role="tab" id="tIns" aria-selected="false">Instructors</button>
+    <button role="tab" id="tPlan" aria-selected="false">Timetable <span id="wlN"></span></button>
+  </nav>
+  <div class="side">
+    <div id="status">Loading course data…</div>
+    <div class="bar">
+      <button class="pri" id="bSync">Sync from ASC</button>
+      <button id="bImport">Import file</button>
+      <button id="bBl">Blacklist</button>
+      <input type="file" id="fData" accept=".json,application/json" hidden>
+    </div>
+  </div>
   </div>
 </header>
-<nav role="tablist">
-  <button role="tab" id="tCourses" aria-selected="true">Courses</button>
-  <button role="tab" id="tIns" aria-selected="false">Instructors</button>
-  <button role="tab" id="tPlan" aria-selected="false">Timetable <span id="wlN"></span></button>
-  </nav>
 
 <main>
 <section id="vCourses">
@@ -286,7 +346,8 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
     <div class="lhead"><p id="cnt" class="mut"></p><button id="bAsk" title="Send these courses and their grades to Claude">Ask Claude</button></div>
   </div>
   <div id="list"><div class="empty">Import a synced file to see courses.</div></div>
-  <div id="detail"><div class="blk full empty">Pick a course.</div></div>
+  <div id="chead"><div class="blk empty">Pick a course.</div></div>
+  <div id="detail"></div>
 </section>
 
 <section id="vIns" hidden>
@@ -581,6 +642,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yy = y => String(y).slice(-2);
+const semLong = (y, s) => s == 1 ? `Autumn ${y}` : s == 2 ? `Spring ${+y + 1}` : s == 3 ? `Summer ${+y + 1}` : `Winter ${y}`;
 const semName = (y, s) => s == 1 ? `Aut ${yy(y)}` : s == 2 ? `Spr ${yy(+y + 1)}` : s == 3 ? `Sum ${yy(+y + 1)}` : `Win ${yy(y)}`;
 // the week, after the institute's slot pattern, with each slot drawn once: days run down in the order Mon, Thu, Tue, Fri, Wed,
 // the one order where every slot's days sit next to each other, so a slot spans its days instead of repeating.
@@ -700,13 +762,14 @@ function renderProfs() {
 }
 // the popup: pooled grades, then every course and every graded section under it. Nothing is dropped unless a Hide box is ticked.
 let PF = null; const PF_HIDE = { co: false, lab: false, m: false, oth: false };
-function openProf(k, fromList) {
+function openProf(k, fromList, quiet) {
   if (!PROFS.has(k)) return;
   PF = k; tab('i');
   if (!fromList) { $('#iq').value = ''; $('#iDept').value = ''; }
   renderProfs(); renderProf();
   if (!fromList) $('#ilist .irow.on')?.scrollIntoView?.({ block: 'nearest' });
   if (narrow() || !fromList) $('#pf').scrollIntoView?.({ block: 'start' });
+  if (!quiet) remember('#i=' + encodeURIComponent(k));
 }
 function renderProf() {
   const p = PROFS.get(PF); if (!p) return;
@@ -733,7 +796,8 @@ const ago = t => { const m = (Date.now() - t) / 6e4; return m < 2 ? 'just now' :
 function showFresh() {
   if (!D) return;
   const t = new Date(D.syncedAt).getTime(), days = (Date.now() - t) / 864e5;
-  $('#status').innerHTML = `<span class="fresh${days > 14 ? ' stale' : days > 3 ? ' old' : ''}" title="${esc(new Date(t).toLocaleString())}">Synced ${ago(t)}${SRC === 'shipped' ? ' (shared copy)' : ''} <button id="bResync">Resync</button></span><span>${semName(D.current.year, D.current.sem)} · ${D.courses.length} courses</span>`;
+  $('#status').innerHTML = `<span class="fresh${days > 14 ? ' stale' : days > 3 ? ' old' : ''}" title="${esc(new Date(t).toLocaleString())}">Synced ${ago(t)}${SRC === 'shipped' ? ' (shared copy)' : ''} <button id="bResync">Resync</button></span>`;
+  $('#sem').textContent = `${semLong(D.current.year, D.current.sem)} · ${D.courses.length} courses`;
 }
 setInterval(showFresh, 6e4);
 $('#status').addEventListener('click', e => { if (e.target.id === 'bResync') $('#dSync').showModal(); });
@@ -763,6 +827,7 @@ function load(data, src = 'mine') {
   $('#iDept').innerHTML = $('#fDept').innerHTML;
   PF = null; $('#pf').innerHTML = '<div class="empty">Pick an instructor to see their past grading.</div>';
   buildProfs(); renderList(); renderProfs(); renderPlan();
+  go(location.hash); window.history.replaceState({ n: navPos }, '');
 }
 
 // ---- course list ----
@@ -782,25 +847,17 @@ function shown() {
     (!q || c.code.toLowerCase().replace(/\s+/g, '').includes(qs) || c.name.toLowerCase().includes(q) || insOf(c).some(i => i.toLowerCase().includes(q))))
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 }
-// the latest offering's grades, all its sections pooled, as a thin bar
-function miniBar(c) {
-  const h = pastOf(c)[0]; if (!h) return '<span class="mt">none</span>';
-  const g = {}; for (const s of h.sections) for (const [k, n] of Object.entries(s.g)) g[k] = (g[k] || 0) + n;
-  const tot = Object.values(g).reduce((a, b) => a + b, 0), ps = parts(g).filter(p => p.n);
-  return `<div class="mini" title="${esc(semName(h.y, h.s))}, ${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${esc(semName(h.y, h.s))} · ${tot}</div>`;
-}
 function renderList() {
   if (!D) return;
   const rows = shown();
   $('#cnt').textContent = `${rows.length} course${rows.length === 1 ? '' : 's'}`;
   const inWL = new Set(WL.map(w => w.code));
-  const head = '<div class="rhead"><span>Code</span><span>Course · instructor</span><span>Dept</span><span>Type</span><span>Credits</span><span>Slot</span><span>Half</span><span>Last grades</span></div>';
+  const head = '<div class="rhead"><span>Code</span><span>Course · instructor</span><span>Dept</span><span>Type</span><span>Credits</span><span>Slot</span></div>';
   $('#list').innerHTML = head + (rows.length ? rows.map(c => `<div class="row${c.code === sel ? ' on' : ''}${isBl(c.code) ? ' bl' : ''}" data-c="${esc(c.code)}" tabindex="0">
     <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
     <span><span class="nm">${esc(c.name)}</span><span class="ins">${insOf(c).length ? profLinks(insOf(c)) : '–'}</span></span>
     <span>${esc(c.dept)}</span><span>${esc(c.type || '–')}</span><span>${c.credits ?? '–'}</span>
-    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets: ${esc(extraTimes(c).join(', '))}">+${esc(s)}</span>`).join('')}</span>
-    <span>${halfOf(c) ? HALF[halfOf(c)] : 'Full'}</span><span>${miniBar(c)}</span></div>`).join('') : '<div class="empty">No courses match.</div>');
+    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets: ${esc(extraTimes(c).join(', '))}">+${esc(s)}</span>`).join('')}</span></div>`).join('') : '<div class="empty">No courses match.</div>');
 }
 
 // ---- grading bars ----
@@ -936,19 +993,20 @@ function renderDetail() {
   const sl = slotsOf(c), inWL = WL.find(w => w.code === c.code);
   const restr = (c.restr || []).map(r => `<tr><td>${esc(r.batch)}</td><td>${esc(r.dept)}</td><td>${esc(r.program)}</td><td>${esc(r.allowed)}</td></tr>`).join('');
   const blk = (title, body, full, cls = '') => `<section class="blk${full ? ' full' : ''} ${cls}"><h3>${title}</h3>${body}</section>`;
-  $('#detail').innerHTML = `<section class="blk full"><button class="back" data-back="#list">Back to courses</button><div class="mut">${esc(c.dept)} · ${esc(c.deptName)}</div>
+  $('#chead').innerHTML = `<section class="blk"><button class="back" data-back="#list">Back to courses</button><div class="mut">${esc(c.dept)} · ${esc(c.deptName)}</div>
   <h2${isBl(c.code) ? ' class="bl"' : ''}>${esc(c.code)}</h2>${isBl(c.code) ? '<span class="chip blk">Blacklisted</span>' : ''}<div style="font-size:16px">${esc(c.name)}</div>
   <div class="kv">
     <div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>L-T-P</small>${esc(c.ltp || '–')}</div>
-    <div><small>Type</small>${esc(c.type || '–')}${halfOf(c) ? ' · ' + HALF[halfOf(c)] : ''}</div><div><small>Slot</small>${esc(sl.join(', '))}${extrasOf(c).length ? ` <span class="mut">+ ${esc(extraTimes(c).join(', '))}</span>` : ''}</div>
+    <div><small>Type</small>${esc(c.type || '–')}</div><div><small>Slot</small>${esc(sl.join(', '))}${extrasOf(c).length ? ` <span class="mut">+ ${esc(extraTimes(c).join(', '))}</span>` : ''}</div><div><small>Runs</small>${halfOf(c) ? HALF[halfOf(c)] : 'Full sem'}</div>
     <div class="w"><small>Category</small>${esc(c.cat || '–')}</div><div class="w"><small>Instructor</small>${insOf(c).length ? profLinks(insOf(c)) : '–'}</div>
   </div>
   <div class="add">${inWL ? `<span class="chip in">In plan, slot ${esc(inWL.slot)}</span><button data-rm="${esc(c.code)}">Remove</button>` :
     `${sl.length > 1 ? `<select id="addSlot" aria-label="Slot to add in">${sl.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}<button class="pri" id="bAdd">Add to timetable</button>`}</div></section>
-  ${blk(`Past grading ${pastOf(c).length ? LEGEND : ''}${twin(c) ? `<label class="comb"><input type="checkbox" id="cbComb"${isComb(c) ? ' checked' : ''}${canCombine(c) ? '' : ' disabled'}> Combine with ${esc(twin(c).code)}${canCombine(c) ? '' : ' (slot or prof differs)'}</label>` : ''}`, history(c), false, 'short')}
-  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, prereqs(c), false, 'short')}
+  ${blk(`Past grading ${pastOf(c).length ? LEGEND : ''}${twin(c) ? `<label class="comb"><input type="checkbox" id="cbComb"${isComb(c) ? ' checked' : ''}${canCombine(c) ? '' : ' disabled'}> Combine with ${esc(twin(c).code)}${canCombine(c) ? '' : ' (slot or prof differs)'}</label>` : ''}`, history(c), false, 'short')}`;
+  $('#detail').innerHTML = `
   ${blk('Sections', `<div class="scroll"><table><tr><th>Div</th><th>Slot</th><th>Half</th><th>Instructor</th><th>Timings</th><th>Venue</th><th>Limit</th></tr>
-  ${c.sections.map(s => `<tr><td>${esc(s.div || '–')}</td><td>${esc(s.slot || '–')}</td><td>${s.half ? HALF[s.half] : 'Full'}</td><td>${profLinks(s.ins)}</td><td>${s.times.map(esc).join('<br>')}</td><td>${esc(s.venue)}</td><td>${esc(s.limit)}</td></tr>`).join('')}</table></div>`, true)}
+  ${c.sections.map(s => `<tr><td>${esc(s.div || '–')}</td><td>${esc(s.slot || '–')}</td><td>${s.half ? HALF[s.half] : 'Full'}</td><td>${profLinks(s.ins)}</td><td>${s.times.map(esc).join('<br>')}</td><td>${esc(s.venue)}</td><td>${esc(s.limit)}</td></tr>`).join('')}</table></div>`)}
+  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, prereqs(c), false, 'short')}
   ${blk('Who can register', restr ? `<div class="scroll"><table><tr><th>Batch</th><th>Dept</th><th>Program</th><th>Rule</th></tr>${restr}</table></div>` : '<p class="none">No registration restrictions on ASC.</p>')}
   ${blk('Division definition', divDefs(c))}
   ${blk('Description', c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>', true)}`;
@@ -1164,17 +1222,50 @@ const narrow = () => window.matchMedia ? matchMedia('(max-width: 860px)').matche
 const tab = w => {
   for (const [k, v, t] of [['c', '#vCourses', '#tCourses'], ['i', '#vIns', '#tIns'], ['p', '#vPlan', '#tPlan']]) { $(v).hidden = w !== k; $(t).setAttribute('aria-selected', w === k); }
 };
+// ---- back and forward ----
+// Each course or instructor opened from a list or a link is a browser history entry (#c=CODE, #i=INSTRUCTOR); searching, filtering and switching tabs add none.
+// Opening one after going back drops the entries ahead, so forward only works straight after a back.
+// so the browser's back and forward buttons, mouse side buttons and Alt+arrows retrace the path; the arrows in the nav do the same.
+// Always window.history: inside this block, history() is the past-grading renderer.
+let navPos = window.history.state?.n || 0, navTop = Math.max(navPos, +sessionStorage.getItem('navTop') || 0);
+const navBtns = () => { $('#hBack').disabled = navPos <= 0; $('#hFwd').disabled = navPos >= navTop; try { sessionStorage.setItem('navTop', navTop); } catch (e) {} };
+function remember(h) {
+  if (h === location.hash) return;
+  // the first one opened takes over the page's bare entry, so back never lands on an empty step
+  if (!location.hash) return window.history.replaceState({ n: navPos }, '', h);
+  window.history.pushState({ n: ++navPos }, '', h); navTop = navPos; navBtns();
+}
+// show what a history entry points at, without adding a new entry
+function go(h) {
+  const k = h.slice(1, 2), v = decodeURIComponent(h.slice(3));
+  if (k === 'c' && byCode[v]) { sel = v; tab('c'); renderDetail(); renderList(); const l = $('#list'), o = $('#list .row.on'); if (o) l.scrollTop = o.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop - l.clientHeight / 3; }
+  else if (k === 'i' && PROFS.has(v)) openProf(v, false, true);
+}
+addEventListener('popstate', e => { navPos = e.state?.n || 0; navBtns(); if (D) go(location.hash); });
+$('#hBack').onclick = () => window.history.back();
+// colour theme, saved in this browser; the browser's own toolbar follows the bar colour
+const setTheme = t => { document.documentElement.dataset.th = t; $('#theme').value = t; $('#thmName').textContent = $('#theme').selectedOptions[0]?.text || ''; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--sea').trim(); };
+setTheme(document.documentElement.dataset.th);
+// keep the bar on screen: all of it on wide screens, only the tab row on phones; --hh is how much of it shows
+const stick = () => {
+  const h = $('header'), off = narrow() ? $('nav').getBoundingClientRect().top - h.getBoundingClientRect().top : 0;
+  h.style.top = -off + 'px'; document.documentElement.style.setProperty('--hh', h.offsetHeight - off + 'px');
+};
+if (window.ResizeObserver) new ResizeObserver(stick).observe($('header')); addEventListener('resize', stick); stick();
+$('#theme').onchange = e => { setTheme(e.target.value); try { localStorage.setItem('iitb-theme', e.target.value); } catch (err) {} };
+$('#hFwd').onclick = () => window.history.forward();
+navBtns();
 document.addEventListener('click', e => {
   if (e.target.id === 'bPreAll') { PRE_ALL = !PRE_ALL; return renderDetail(); }
   const bk = e.target.closest('[data-back]'); if (bk) return $(bk.dataset.back).scrollIntoView({ behavior: 'smooth', block: 'start' });
   const pf = e.target.closest('[data-prof]'); if (pf) return openProf(pf.dataset.prof, pf.matches('.irow'));
   const mv = e.target.closest('[data-mv]'); if (mv) return moveWL(mv.dataset.c, +mv.dataset.mv);
   const t = e.target.closest('.row[data-c], [data-rm], [data-lock], [data-open], #bAdd'); if (!t) return;
-  if (t.matches('.row')) { sel = t.dataset.c; renderDetail(); renderList(); if (narrow()) $('#detail').scrollIntoView({ behavior: 'smooth' }); }
+  if (t.matches('.row')) { sel = t.dataset.c; renderDetail(); renderList(); remember('#c=' + encodeURIComponent(sel)); if (narrow()) $('#chead').scrollIntoView({ behavior: 'smooth' }); }
   else if (t.id === 'bAdd') addWL(sel, $('#addSlot')?.value);
   else if (t.dataset.rm) { WL = WL.filter(w => w.code !== t.dataset.rm); saveWL(); renderPlan(); renderList(); renderDetail(); }
   else if (t.dataset.lock) { const w = WL.find(x => x.code === t.dataset.lock); w.locked = !w.locked; saveWL(); renderPlan(); }
-  else if (t.dataset.open) { sel = t.dataset.open; tab('c'); renderDetail(); renderList(); $('#list .row.on')?.scrollIntoView?.({ block: 'nearest' }); $('#detail').scrollIntoView?.({ block: 'start' }); }
+  else if (t.dataset.open) { sel = t.dataset.open; tab('c'); renderDetail(); renderList(); $('#list .row.on')?.scrollIntoView?.({ block: 'nearest' }); $('#chead').scrollIntoView?.({ block: 'start' }); remember('#c=' + encodeURIComponent(sel)); }
 });
 document.querySelectorAll('.mine input').forEach(x => x.checked = MY.has(x.value));
 const myProg = () => { $('#myProg').textContent = [...document.querySelectorAll('.mine input:checked')].map(x => x.parentElement.textContent.trim().replace(/ \(.*\)$/, '')).join(', ') || 'not set'; };

@@ -87,7 +87,8 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 #chead{height:620px;display:flex;flex-direction:column;gap:12px}
 #chead>.blk:first-child{flex:none}
 #chead>.blk.short{flex:1 1 0;min-height:0;max-height:none}
-@media(min-width:861px){#chead .kv{grid-template-columns:repeat(5,minmax(0,1fr))}#chead .kv .w{grid-column:span 2}#chead .kv .w+.w{grid-column:span 3}}
+/* five small fields in a row, then Category and Instructor; portrait phones use the 2-column .kv below */
+@media(min-width:561px){#chead .kv{grid-template-columns:repeat(5,minmax(0,1fr))}#chead .kv .w{grid-column:span 2}#chead .kv .w+.w{grid-column:span 3}}
 .mine{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:13px}
 .mine summary{cursor:pointer;font-weight:600}.mine summary span{font-weight:400}
 .mine p{margin:4px 0 6px;font-size:12px}
@@ -160,6 +161,17 @@ button.pl:hover{color:var(--pink)}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(64px,max-content)) minmax(0,1fr) minmax(0,2fr);gap:6px 18px;margin:8px 0}
 @media(max-width:860px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv .w{grid-column:span 2}}
 @media(max-width:560px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* landscape phones: the instructor list is full width, so its grade bar column grows with it instead of leaving the name a huge column */
+@media (min-width:561px) and (max-width:860px){.irow{grid-template-columns:minmax(0,1fr) clamp(90px,35%,260px)}}
+/* narrow phones (portrait): the course list drops Dept and Type. Wider phones (landscape) keep every column. */
+@media (max-width:560px){
+  /* code, course and instructor, credits, slot */
+  .row,.rhead{grid-template-columns:64px minmax(0,1fr) 26px 46px;gap:6px;padding-left:10px;padding-right:10px}
+  .row>:is(:nth-child(3),:nth-child(4)),.rhead>:is(:nth-child(3),:nth-child(4)){display:none!important}
+  .row .mt{font-size:10px}
+  .rhead>:nth-child(5){font-size:0}
+  .rhead>:nth-child(5)::after{content:"Cr";font-size:12px}
+}
 .kv div{border-left:3px solid var(--sky);padding-left:8px}.kv small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
 .add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .legend{display:inline-flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:400;color:var(--mut)}
@@ -263,13 +275,13 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
   .thm span{display:none}.thm{padding:0;width:var(--hb);justify-content:center}
   nav button{flex:1;padding:9px 6px;font-size:14px}
   main{padding:10px}
-  .fsel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fsel #fDept{grid-column:1/-1}
-  /* same scrollable table, fewer columns: code, course and instructor, credits, slot, last grades */
-  .row,.rhead{grid-template-columns:64px minmax(0,1fr) 26px 46px;gap:6px;padding-left:10px;padding-right:10px}
-  .row>:is(:nth-child(3),:nth-child(4)),.rhead>:is(:nth-child(3),:nth-child(4)){display:none!important}
-  .row .mt{font-size:10px}
-  .rhead>:nth-child(5){font-size:0}
-  .rhead>:nth-child(5)::after{content:"Cr";font-size:12px}
+  /* filters as an even 2 by 2 grid, set apart from the search bar above and My programme below */
+  .fsel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:6px 0}
+  #q{min-height:44px}
+  /* every filter box the same height, whatever the phone's own select styling */
+  .fsel select,.fsel .msel summary{height:40px;min-height:40px;padding-top:0;padding-bottom:0;font-size:16px}
+  /* the slots box is in the right column: open its panel leftwards, across the page width */
+  #fSlotW .mpanel{left:auto;right:0;width:calc(100vw - 20px)}
   #vCourses{grid-template-columns:minmax(0,1fr)}
   #vCourses>#list{contain:none;min-height:0;max-height:calc(5 * 49px + 30px)}
   #chead{height:auto}

@@ -11,7 +11,7 @@ A viewer for IITB's running courses: course details, past grading stats, prerequ
 - Prerequisites, registration rules and division definitions from ASC.
 - Instructors tab: everything a prof has taught and how they graded.
 - Week timetable: add courses by slot, order backups, lock picks, see clashes in red.
-- Tutorials in XE/XA/XB stay with the course's main slot and show up in clashes.
+- Tutorials and labs listed as separate sections (12A, XE, L5) stay with the lecture slot and count in clashes.
 - Blacklist courses you can't take for credit.
 - Export or import the plan as Excel; Ask Claude copies the filtered list as a prompt.
 

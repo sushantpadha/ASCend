@@ -627,15 +627,31 @@ const idb = () => new Promise((res, rej) => { const r = indexedDB.open('iitb-cou
 const idbPut = async v => { try { (await idb()).transaction('kv', 'readwrite').objectStore('kv').put(v, 'data'); } catch (e) {} };
 const idbGet = async () => { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('data'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } };
 
-// ASC files a course's tutorial or quiz hour (XE Mon 8:00, XA Wed 5:05, XB Fri 5:05) as a section of its own in slot X.
-// Such a section is moved to its real block and marked extra: it comes along with the course's main slot, which is the one you plan in.
+// ASC lists each part of a course as its own section: the lectures in one slot, and a tutorial (often a single
+// block such as 12A, or XE/XA/XB, which ASC files under slot X), a lab or an extra hour in another. Within one division,
+// the lecture section is the course's main slot, the one you plan in; the other parts are marked extra and come along
+// with it. Two sections of the same kind and length in different slots (lab batches in L2 and L4) stay as alternatives.
 const EXTRA = new Set(['XE', 'XA', 'XB']);
+const kindOf = s => /^\d+$/.test(s.slot) ? 0 : /^L/.test(s.slot) ? 1 : s.slot ? 2 : 3;   // lecture slot, lab, X and the rest, none
+const minsOf = s => s.times.flatMap(parseT).reduce((a, iv) => a + iv.b - iv.a, 0);
 function fixExtras(c) {
-  for (const s of c.sections) { const t = [...new Set(s.times.map(x => x.match(/^\s*[a-z]+-([0-9A-Z]+)-/i)?.[1] || ''))]; if (t.length === 1 && EXTRA.has(t[0])) { s.slot = t[0]; s.extra = true; } }
-  if (c.sections.every(s => s.extra)) c.sections.forEach(s => { delete s.extra; });   // a course that only meets in XA is an XA course
+  for (const s of c.sections) {
+    delete s.extra;
+    const t = [...new Set(s.times.map(x => x.match(/^\s*[a-z]+-([0-9A-Z]+)-/i)?.[1] || ''))];
+    if (t.length === 1 && EXTRA.has(t[0])) s.slot = t[0];
+  }
+  const groups = new Map(); for (const s of c.sections) groups.set(s.div || '', [...(groups.get(s.div || '') || []), s]);
+  for (const g of groups.values()) {
+    if (new Set(g.map(s => s.slot)).size < 2) continue;
+    const best = [...g].sort((a, b) => kindOf(a) - kindOf(b) || minsOf(b) - minsOf(a))[0];
+    const main = new Set(g.filter(s => s.slot === best.slot || (kindOf(s) === kindOf(best) && minsOf(s) === minsOf(best))).map(s => s.slot));
+    for (const s of g) if (!main.has(s.slot)) s.extra = true;
+  }
 }
 const slotsOf = c => [...new Set(c.sections.filter(s => !s.extra).map(s => s.slot || 'None'))];
 const extrasOf = c => [...new Set(c.sections.filter(s => s.extra).map(s => s.slot))];
+// the extra parts' blocks with their times, such as "12A Mon 17:05"
+const extraTimes = c => [...new Map(c.sections.filter(s => s.extra).flatMap(s => s.times.flatMap(t => parseT(t).map(iv => [tagOf(t) + iv.d, `${tagOf(t)} ${fmt(iv.d, iv.a)}`])))).values()];
 const insOf = c => [...new Set(c.sections.flatMap(s => s.ins))];
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
 const cr = w => (byCode[w.code]?.credits ?? w.credits) || 0;
@@ -727,9 +743,13 @@ function load(data, src = 'mine') {
   D = data; byCode = {}; SRC = src;
   PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
   for (const c of D.courses) { fixExtras(c); byCode[c.code] = c; }
-  // plans saved before the fix may hold such a course in X or in its extra slot: move it to its main slot
+  // plans saved before this may hold a course in its tutorial's slot (or in X for XE/XA/XB): move it to its main slot
   let moved = false;
-  for (const w of WL) { const c = byCode[w.code]; if (c && extrasOf(c).length && slotsOf(c).length && !slotsOf(c).includes(w.slot) && (w.slot === 'X' || extrasOf(c).includes(w.slot))) { w.slot = slotsOf(c)[0]; moved = true; } }
+  for (const w of WL) {
+    const c = byCode[w.code]; if (!c || slotsOf(c).includes(w.slot)) continue;
+    const ex = c.sections.find(s => s.extra && (s.slot === w.slot || (w.slot === 'X' && EXTRA.has(s.slot)))); if (!ex) continue;
+    w.slot = c.sections.find(s => !s.extra && (s.div || '') === (ex.div || ''))?.slot || slotsOf(c)[0]; moved = true;
+  }
   if (moved) saveWL();
   showFresh();
   // a reload keeps the filters the student had chosen, where the new data still has them
@@ -779,7 +799,7 @@ function renderList() {
     <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
     <span><span class="nm">${esc(c.name)}</span><span class="ins">${insOf(c).length ? profLinks(insOf(c)) : '–'}</span></span>
     <span>${esc(c.dept)}</span><span>${esc(c.type || '–')}</span><span>${c.credits ?? '–'}</span>
-    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets in ${esc(s)}, ${esc(WHEN[s] || '')}">+${esc(s)}</span>`).join('')}</span>
+    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets: ${esc(extraTimes(c).join(', '))}">+${esc(s)}</span>`).join('')}</span>
     <span>${halfOf(c) ? HALF[halfOf(c)] : 'Full'}</span><span>${miniBar(c)}</span></div>`).join('') : '<div class="empty">No courses match.</div>');
 }
 
@@ -920,7 +940,7 @@ function renderDetail() {
   <h2${isBl(c.code) ? ' class="bl"' : ''}>${esc(c.code)}</h2>${isBl(c.code) ? '<span class="chip blk">Blacklisted</span>' : ''}<div style="font-size:16px">${esc(c.name)}</div>
   <div class="kv">
     <div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>L-T-P</small>${esc(c.ltp || '–')}</div>
-    <div><small>Type</small>${esc(c.type || '–')}${halfOf(c) ? ' · ' + HALF[halfOf(c)] : ''}</div><div><small>Slot</small>${esc(sl.join(', '))}${extrasOf(c).map(s => ` <span class="mut">+ ${esc(s)} (${esc(WHEN[s] || '')})</span>`).join('')}</div>
+    <div><small>Type</small>${esc(c.type || '–')}${halfOf(c) ? ' · ' + HALF[halfOf(c)] : ''}</div><div><small>Slot</small>${esc(sl.join(', '))}${extrasOf(c).length ? ` <span class="mut">+ ${esc(extraTimes(c).join(', '))}</span>` : ''}</div>
     <div class="w"><small>Category</small>${esc(c.cat || '–')}</div><div class="w"><small>Instructor</small>${insOf(c).length ? profLinks(insOf(c)) : '–'}</div>
   </div>
   <div class="add">${inWL ? `<span class="chip in">In plan, slot ${esc(inWL.slot)}</span><button data-rm="${esc(c.code)}">Remove</button>` :
@@ -964,8 +984,12 @@ const fmt = (d, x) => `${DAYS[d][0].toUpperCase()}${DAYS[d].slice(1)} ${String(M
 const tagOf = t => t.match(/^\s*[a-z]+-([0-9A-Z]+)-/i)?.[1] || '';
 const slotOfTag = tag => tag.replace(/^(\d+)[A-Z]$/, '$1').replace(/^X\d$/, 'X');
 // a planned course's class times: every time listed for its sections in the slot it was planned in, lectures and tutorials alike
-const blocksOf = w => (byCode[w.code]?.sections || []).filter(s => s.slot === w.slot || s.extra)
-  .flatMap(s => s.times.flatMap(t => parseT(t).map(iv => ({ ...iv, tag: tagOf(t) }))));
+// the planned slot's own sections, plus the extra parts (tutorial, lab) of the same divisions
+const blocksOf = w => {
+  const ss = byCode[w.code]?.sections || [], divs = new Set(ss.filter(s => s.slot === w.slot && !s.extra).map(s => s.div || ''));
+  return ss.filter(s => s.extra ? divs.has(s.div || '') : s.slot === w.slot)
+    .flatMap(s => s.times.flatMap(t => parseT(t).map(iv => ({ ...iv, tag: tagOf(t) }))));
+};
 // two courses clash when they share a slot, a tagged block, or class times on the same day (a lab and the slots inside its hours)
 const clashAt = (a, b) => {
   if (!overlap(a, b)) return null;

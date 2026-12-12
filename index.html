@@ -29,7 +29,10 @@ th{font-weight:600;color:var(--mut)}
 
 header{background:var(--sea);color:#fff;padding:12px max(12px,calc(50% - 620px)) 0}
 header h1{font-weight:300;font-size:clamp(22px,4vw,32px);line-height:1.1;margin:0 0 2px}
-#status{color:var(--sky)}
+#status{color:var(--sky);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#fff;background:#ffffff1f;border-radius:999px;padding:2px 4px 2px 10px}
+.fresh.old{background:#b7791f}.fresh.stale{background:#c53030}
+.fresh button{min-height:0;padding:1px 10px;font-size:12px;border-radius:999px;background:#fff;color:var(--sea);border:0;font-weight:600}
 .bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .bar button{background:transparent;border-color:#ffffff44;color:#fff}
 .bar button.pri{background:var(--pink);border-color:var(--pink)}
@@ -54,7 +57,7 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .irow.on{background:light-dark(#eaf5ff,#13263d)}
 .back{display:none}
 .filters{display:grid;gap:6px;margin:0}
-.fsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .filters input,.filters select{width:100%}
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}#cnt{font-size:13px;margin:0}
 .lhead button{min-height:28px;padding:2px 10px;font-size:13px}
@@ -227,7 +230,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 <body>
 <header>
   <h1>IITB running courses</h1>
-  <div id="status">No data. Sync from ASC, then import the file.</div>
+  <div id="status">Loading course data…</div>
   <div class="bar">
     <button class="pri" id="bSync">Sync from ASC</button>
     <button id="bImport">Import file</button>
@@ -249,6 +252,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
       <select id="fDept" aria-label="Department"><option value="">All departments</option></select>
       <select id="fSlot" aria-label="Slot"><option value="">All slots</option></select>
       <select id="fType" aria-label="Course type"><option value="">All types</option></select>
+      <select id="fCat" aria-label="Category"><option value="">All categories</option></select>
     </div>
     <details class="mine"><summary>My programme <span id="myProg" class="mut"></span></summary>
       <p class="mut">Prerequisite rules for other programmes are folded away.</p>
@@ -680,16 +684,29 @@ function renderProf() {
 }
 $('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });
 
-function load(data) {
-  D = data; byCode = {};
+// how old the data is, up front, so the student knows when to resync: amber after 3 days, red after 14
+const ago = t => { const m = (Date.now() - t) / 6e4; return m < 2 ? 'just now' : m < 90 ? `${Math.round(m)} min ago` : m < 36 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+function showFresh() {
+  if (!D) return;
+  const t = new Date(D.syncedAt).getTime(), days = (Date.now() - t) / 864e5;
+  $('#status').innerHTML = `<span class="fresh${days > 14 ? ' stale' : days > 3 ? ' old' : ''}" title="${esc(new Date(t).toLocaleString())}">Synced ${ago(t)}${SRC === 'shipped' ? ' (shared copy)' : ''} <button id="bResync">Resync</button></span><span>${semName(D.current.year, D.current.sem)} · ${D.courses.length} courses</span>`;
+}
+setInterval(showFresh, 6e4);
+$('#status').addEventListener('click', e => { if (e.target.id === 'bResync') $('#dSync').showModal(); });
+// src: 'mine' for the student's own sync or import, 'shipped' for the copy published with the site (data.json)
+let SRC = 'mine';
+function load(data, src = 'mine') {
+  D = data; byCode = {}; SRC = src;
   PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
   for (const c of D.courses) byCode[c.code] = c;
-  $('#status').textContent = `${semName(D.current.year, D.current.sem)} · ${D.courses.length} courses · synced ${new Date(D.syncedAt).toLocaleString()}`;
-  const opt = (el, vals, first) => el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join('');
+  showFresh();
+  // a reload keeps the filters the student had chosen, where the new data still has them
+  const opt = (el, vals, first) => { const was = el.value; el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join(''); if (vals.some(v => v[0] === was)) el.value = was; };
   opt($('#fDept'), [...new Map(D.depts.map(d => [d.prefix.split(',')[0], d.name])).entries()].map(([p, n]) => [p, `${p} · ${n}`]), 'All departments');
   const sl = [...new Set(D.courses.flatMap(slotsOf))].sort((a, b) => (isNaN(a) - isNaN(b)) || (+a - +b) || a.localeCompare(b));
   opt($('#fSlot'), sl.map(s => [s, `Slot ${s}`]), 'All slots');
   opt($('#fType'), [...new Set(D.courses.map(c => c.type))].filter(Boolean).sort().map(t => [t, t]), 'All types');
+  opt($('#fCat'), [...new Set(D.courses.map(c => c.cat))].filter(Boolean).sort().map(t => [t, t.replace(/\.$/, '')]), 'All categories');
   $('#iDept').innerHTML = $('#fDept').innerHTML;
   PF = null; $('#pf').innerHTML = '<div class="empty">Pick an instructor to see their past grading.</div>';
   buildProfs(); renderList(); renderProfs(); renderPlan();
@@ -699,8 +716,8 @@ function load(data) {
 // courses matching the search box and filters, sorted by code
 function shown() {
   const q = $('#q').value.trim().toLowerCase(), qs = q.replace(/\s+/g, '');
-  const fd = $('#fDept').value, fs = $('#fSlot').value, ft = $('#fType').value;
-  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs || slotsOf(c).includes(fs)) && (!ft || c.type === ft) &&
+  const fd = $('#fDept').value, fs = $('#fSlot').value, ft = $('#fType').value, fc = $('#fCat').value;
+  return D.courses.filter(c => (!fd || c.dept === fd) && (!fs || slotsOf(c).includes(fs)) && (!ft || c.type === ft) && (!fc || c.cat === fc) &&
     (!q || c.code.toLowerCase().replace(/\s+/g, '').includes(qs) || c.name.toLowerCase().includes(q) || insOf(c).some(i => i.toLowerCase().includes(q))))
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 }
@@ -1105,7 +1122,7 @@ document.addEventListener('change', e => {
   const k = pair(byCode[sel])[0].code; e.target.checked ? COMB.add(k) : COMB.delete(k); renderDetail();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.row, .irow')) e.target.click(); });
-['#q', '#fDept', '#fSlot', '#fType'].forEach(s => $(s).addEventListener('input', renderList));
+['#q', '#fDept', '#fSlot', '#fType', '#fCat'].forEach(s => $(s).addEventListener('input', renderList));
 ['#iq', '#iDept'].forEach(s => $(s).addEventListener('input', renderProfs));
 $('#tIns').onclick = () => { tab('i'); renderProfs(); };
 $('#tCourses').onclick = () => tab('c');
@@ -1140,8 +1157,8 @@ function askData() {
   return { n: list.length, used: use.length, text: lines.join('\n') };
 }
 function askFilters() {
-  const f = [$('#fDept').value && `department ${$('#fDept').value}`, $('#fSlot').value && `slot ${$('#fSlot').value}`, $('#fType').value && `type ${$('#fType').value}`, $('#q').value.trim() && `matching "${$('#q').value.trim()}"`].filter(Boolean);
-  return f.length ? f.join(', ') : 'all departments, slots and types';
+  const f = [$('#fDept').value && `department ${$('#fDept').value}`, $('#fSlot').value && `slot ${$('#fSlot').value}`, $('#fType').value && `type ${$('#fType').value}`, $('#fCat').value && `category ${$('#fCat').value}`, $('#q').value.trim() && `matching "${$('#q').value.trim()}"`].filter(Boolean);
+  return f.length ? f.join(', ') : 'all departments, slots, types and categories';
 }
 $('#bAsk').onclick = () => {
   if (!D) return;
@@ -1170,7 +1187,15 @@ $('#bBlSave').onclick = () => {
   $('#dBl').close(); renderList(); renderPlan(); renderDetail(); toast(`${BL.size} course${BL.size === 1 ? '' : 's'} blacklisted.`);
 };
 renderPlan();
-idbGet().then(d => { if (d && Array.isArray(d.courses)) load(d); });
+// start with the student's own data, then the copy shipped with the site (data.json beside this page) if that is newer
+const okData = d => d && Array.isArray(d.courses) && d.current && d.syncedAt;
+idbGet().then(async mine => {
+  if (okData(mine)) load(mine);
+  let shipped = null;
+  try { const r = await fetch('data.json', { cache: 'no-cache' }); if (r.ok) shipped = await r.json(); } catch (e) {}
+  if (okData(shipped) && (!okData(mine) || new Date(shipped.syncedAt) > new Date(mine.syncedAt))) load(shipped, 'shipped');
+  else if (!okData(mine)) $('#status').textContent = 'No data yet. Sync from ASC, then import the file.';
+});
 }
 </script>
 </body>

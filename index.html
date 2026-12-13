@@ -107,6 +107,50 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .irow.on{background:var(--hl)}
 .back{display:none}
 .filters{display:grid;gap:6px;margin:0}
+/* semester and course count, styled like the theme pill in the header */
+#semBox{justify-self:start;display:flex;flex-wrap:wrap;gap:8px}
+#semBox[hidden]{display:none}
+#semBox .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:16px;background:color-mix(in srgb,var(--pink) 16%,transparent);color:var(--ink);font-size:13px;font-weight:600}
+#semBox svg{width:18px;height:18px;fill:var(--pink)}
+#semBox .sem{position:relative;cursor:pointer}#semBox .sem:hover{background:color-mix(in srgb,var(--pink) 26%,transparent)}
+#semBox .sem .caret{width:16px;height:16px;margin:0 -4px 0 -2px;fill:var(--mut)}
+#semBox .sem select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0;border:0}
+#semBox .sem select:disabled{cursor:default}#semBox .sem:has(select:disabled) .caret{display:none}
+#semBox .sem:has(select:focus-visible){outline:2px solid var(--pink);outline-offset:2px}
+/* course links: accent when the course runs in the latest semester, a quieter shade when it only ran in others */
+button.cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color:color-mix(in srgb,var(--pink) 45%,var(--mut));background:color-mix(in srgb,var(--pink) 5%,var(--card));font-weight:500}
+.ccl{gap:4px 6px}.ccl .cc{font-size:11px;border:1px solid var(--pink);color:var(--pink);font-weight:600;cursor:default}
+.ccl .cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color:color-mix(in srgb,var(--pink) 45%,var(--mut));background:color-mix(in srgb,var(--pink) 5%,var(--card));font-weight:500}
+.pfnow{margin:4px 0;line-height:1.9}
+/* the course-link legend sits at the top right: beside the instructor's name, or at the end of a section title */
+/* "1 entry found. 1 entry listed." with the course-link legend level with it on the right */
+.cntrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:-2px 0 8px}.cntrow .cnts{margin:0;line-height:1.5}.cntrow .ccl{align-items:center}
+.pfhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}.ccl{margin-left:auto}
+/* the course header's last line: timetable buttons */
+.hfoot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin:12px 0 2px}#chead .hfoot .add{margin:0}
+.upd{margin-left:auto;font-size:12px;color:var(--mut)}
+/* ASC's last update of the course page: under the last section, just above the contributors line */
+.updrow{grid-column:1/-1;text-align:right;margin:-4px 2px 0}
+.tref{white-space:pre-line}
+.pastb{float:right;margin:0 0 6px 12px;font-size:13px}
+/* popup for a course not offered in the semester being viewed: about half the screen. The cross stays put in the corner
+   while the content scrolls under a thin scrollbar on the right edge. */
+dialog.pop{width:max(72vw,min(94vw,480px));height:max(86vh,min(92dvh,440px));max-width:94vw;max-height:92dvh;padding:14px 0;overflow:hidden}
+dialog.pop[open]{display:flex;flex-direction:column}
+/* the dialog's top and bottom padding keep the scrollbar clear of the rounded corners; the cross only needs room beside the title */
+#popBody{flex:1;min-height:0;overflow-y:auto;padding:4px 24px 6px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+#popBody::-webkit-scrollbar{width:8px}#popBody::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 45%,transparent);border-radius:4px}#popBody::-webkit-scrollbar-track{background:transparent}
+.pop .x{position:absolute;top:12px;right:16px;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;z-index:2}
+.pop .x svg{width:18px;height:18px;fill:currentColor;display:block}
+.pop #popBody>.mut:first-child,.pop h2{padding-right:44px}.pop h2{font-size:22px;margin:2px 0}.pop .blk{margin-top:12px}.pop h3{font-size:15px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+#popBody:focus{outline:none}.popoff{margin:6px 0;line-height:1.9}.popupd{text-align:right;margin-top:8px}
+/* contributors footer */
+.contrib{max-width:1240px;margin:8px auto 0;padding:0 12px 20px;color:var(--mut);font-size:13px}
+.contrib hr{border:0;border-top:1px solid var(--line);margin:0 0 12px}
+.contrib .who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.contrib a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+.contrib a:hover{text-decoration:underline}
+.contrib img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
 .fsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .filters input,.filters select{width:100%}
 /* slot multiselect: a select-like box that opens a panel of slot chips */
@@ -323,7 +367,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 <body>
 <header>
   <div class="hrow">
-  <div class="ttl"><h1>IITB running courses</h1><div id="sem"></div></div>
+  <div class="ttl"><h1>ASCend</h1><div id="sem">Refreshes ASC 37 times so you don't have to :)</div></div>
   <div class="tools">
     <label class="thm" title="Colour theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2a9 9 0 1 0 9.7 11.6A7.5 7.5 0 0 1 12.3 2z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4-2.8 2.8z"/></svg><span id="thmName">Ocean</span><select id="theme" aria-label="Colour theme"><optgroup label="Dark bar"><option value="ocean">Ocean</option><option value="plum">Plum</option><option value="forest">Forest</option><option value="midnight">Midnight</option></optgroup><optgroup label="Light"><option value="paper">Paper</option><option value="mint">Mint</option><option value="lilac">Lilac</option><option value="peach">Peach</option></optgroup></select></label>
     <button id="hBack" title="Back to the previous course or instructor (Alt+Left)" aria-label="Back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg></button><button id="hFwd" title="Forward (Alt+Right)" aria-label="Forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h12.17l-5.59-5.59L12 4l8 8-8 8-1.41-1.41L16.17 13H4z"/></svg></button>
@@ -350,6 +394,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 <main>
 <section id="vCourses">
   <div class="filters">
+    <div id="semBox" hidden><label class="pill sem" title="Semester to view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zM5 9v10h14V9z"/></svg><span id="semTxt"></span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg><select id="semSel" aria-label="Semester to view"></select></label><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4a2 2 0 0 1 2-2h13v16H6a1 1 0 0 0 0 2h13v2H6a3 3 0 0 1-3-3V4zm4 2v2h8V6z"/></svg><span id="cntTxt"></span></span></div>
     <input id="q" type="search" placeholder="Search code, name or instructor" aria-label="Search">
     <div class="fsel">
       <select id="fDept" aria-label="Department"><option value="">All departments</option></select>
@@ -404,6 +449,9 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
   <p class="mut" style="font-size:12px">The week shows each slot's top picks; tap a slot to jump to its cards, or to browse its courses when it's empty. Drag cards, or use the arrows, to reorder within a slot. Locked (core) courses stay on top. Top picks counts the first course in each slot, plus a second if both are half-sem in opposite halves; the rest are backups. A red border means two top picks clash, or a locked course is pushed out. Hover a card to outline what it clashes with. Saved in this browser only, so export to keep a copy.</p>
 </section>
 </main>
+<footer class="contrib"><hr><div class="who"><span>Contributors</span><a href="https://github.com/sushantpadha" target="_blank" rel="noopener"><img src="https://github.com/sushantpadha.png?size=44" alt="" loading="lazy">sushantpadha</a><a href="https://github.com/visharads" target="_blank" rel="noopener"><img src="https://github.com/visharads.png?size=44" alt="" loading="lazy">visharads</a><a href="https://github.com/claude" target="_blank" rel="noopener"><img src="https://github.com/claude.png?size=44" alt="" loading="lazy">claude</a></div></footer>
+
+<dialog id="dPop" class="pop" aria-label="Course"><button class="x" id="bPopX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button><div id="popBody" tabindex="-1" autofocus></div></dialog>
 
 <dialog id="dSync">
   <h2>Sync from ASC</h2>
@@ -436,9 +484,9 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 
 <!-- The ASC sync script. Shown in the dialog and copied from here; it never runs on this page. -->
 <script type="text/plain" id="syncSrc">/* IITB course viewer: ASC sync. Run in the DevTools console on any asc.iitb.ac.in page while logged in.
-   Pulls running courses, course details, past offerings and grading stats, then downloads asc-courses-YEAR-SEM.json. */
+   Pulls every semester's running courses, each course's own page and grading stats, then downloads asc-courses-YEAR-SEM.json. */
 (async () => {
-  const PAST_YEARS = 4;   // academic years of history to pull
+  const PAST_YEARS = 4;   // academic years before this one to pull (running courses and grades)
   const CONC = 8;         // parallel requests
   // progress goes to the console, and to a box on the page when the page can show one (ASC's menu page is a frameset, which can't)
   let ui = null;
@@ -533,24 +581,41 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
   };
   const runUrl = (dp, y, s) => `/academic/utility/RunningCourses.jsp?deptcd=${encodeURIComponent(dp)}&year=${y}&semester=${s}`;
 
-  // 2. current running courses, one entry per course with its sections.
+  // 2. running courses of every semester: this one and the past PAST_YEARS academic years (summer terms left out).
+  // Each semester keeps, per course, what its running-courses table says: category, restrictions and sections.
   // Division "M" is ASC's minor version of a course (same code, often a different slot or prof): it gets its own entry "CODE (M)".
   const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');   // prof names compare lowercased, punctuation stripped
   const keyOf = (code, div) => div === 'M' ? `${code} (M)` : code;
-  const cur = await pool(depts, async d => ({ d, rows: parseRunning(await get(runUrl(d.prefix, CUR.year, CUR.sem))) }), 'current courses');
-  const courses = {};
-  for (const { d, rows } of cur) for (const r of rows) {
-    const k = keyOf(r.code, r.div);
-    const c = courses[k] || (courses[k] = { code: k, ...(k !== r.code && { base: r.code, minor: true }), dept: d.prefix.split(',')[0], deptName: d.name, name: r.name, type: r.type, cat: r.cat, restr: r.restr, det: r.det, sections: [] });
-    if (!c.restr.length && r.restr.length) c.restr = r.restr;
-    if (!c.det && r.det) c.det = r.det;
-    if (!c.prereq && r.pre) c.prereq = r.pre;
-    // a course listed under two departments (e.g. GP courses) shows up on both pages; keep each section once
-    if (!c.sections.some(s => s.div === r.div && s.slot === r.slot && s.ins.map(norm).join() === r.ins.map(norm).join()))
-      c.sections.push({ div: r.div, slot: r.slot, ins: r.ins, venue: r.venue, times: r.times, limit: r.limit, half: r.half, ...(r.ddef && { divDef: r.ddef }) });
+  const sk = sm => `${sm.y}-${sm.s}`;
+  const SEMS = [];   // newest first
+  for (let y = CUR.year; y >= CUR.year - PAST_YEARS; y--) for (const s of [2, 1]) if (y < CUR.year || s <= CUR.sem) SEMS.push({ y, s });
+  const jobs = SEMS.flatMap(sm => depts.map(d => ({ sm, d })));
+  const pages = await pool(jobs, async ({ sm, d }) => ({ sm, d, rows: parseRunning(await get(runUrl(d.prefix, sm.y, sm.s))) }), 'running courses');
+  const offers = {};  // "y-s" -> course key -> { cat, restr, pre, sections }
+  const meta = {};    // base code -> { name, type, dept, deptName, det } from its latest listing (pages run newest first)
+  const past = {};    // base code -> "y-s" -> div -> { slot, ins }, past terms only: matches grades to their sections
+  for (const { sm, d, rows } of pages) {
+    const o = (offers[sk(sm)] ||= {});
+    for (const r of rows) {
+      const mt = (meta[r.code] ||= { name: '', type: '', dept: d.prefix.split(',')[0], deptName: d.name, det: '' });
+      mt.name ||= r.name; mt.type ||= r.type; mt.det ||= r.det;
+      // per division, the lecture row's slot (a numbered one) wins over a tutorial's (X, L…): grades are filed under it
+      if (sk(sm) !== sk(CUR)) { const pd = ((past[r.code] ||= {})[sk(sm)] ||= {}), was = pd[r.div || '-'];
+        if (!was || (!/^\d+$/.test(was.slot) && /^\d+$/.test(r.slot))) pd[r.div || '-'] = { slot: r.slot, ins: r.ins.length ? r.ins : was?.ins || [] }; }
+      const c = (o[keyOf(r.code, r.div)] ||= { cat: '', restr: [], pre: '', sections: [] });
+      // ASC lists a course's lecture and its tutorial (slot X) as separate rows, and often only the lecture row carries the
+      // category, restrictions and prerequisites (MA 412, many 8-credit courses): take each from whichever row has it
+      if (!c.cat && r.cat) c.cat = r.cat;
+      if (!c.restr.length && r.restr.length) c.restr = r.restr;
+      if (!c.pre && r.pre) c.pre = r.pre;
+      // a course listed under two departments (e.g. GP courses) shows up on both pages; keep each section once
+      if (!c.sections.some(s => s.div === r.div && s.slot === r.slot && s.ins.map(norm).join() === r.ins.map(norm).join()))
+        c.sections.push({ div: r.div, slot: r.slot, ins: r.ins, venue: r.venue, times: r.times, limit: r.limit, half: r.half, ...(r.ddef && { divDef: r.ddef }) });
+    }
   }
-  const codes = Object.keys(courses);
-  say(`${Object.values(courses).flatMap(c => c.sections).filter(s => s.divDef).length} sections have a division definition.`);
+  for (const k of Object.keys(offers)) if (!Object.keys(offers[k]).length) delete offers[k];
+  const codes = Object.keys(offers[sk(CUR)] || {});
+  say(`${codes.length} courses this semester, ${Object.keys(meta).length} across ${Object.keys(offers).length} semesters.`);
 
   // 2c. prerequisite sheet (/academic/Prereq/): one server-rendered table of every rule; DataTables only pages it in the browser.
   // Stored as { fetchedAt, progs: [programme names], rules: { CODE-without-spaces: [{ t: p|e, x: course expression, d: departments, c: consent, p | px: programme indexes }] } }
@@ -583,37 +648,37 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
     } else say('could not read the prerequisite page; the viewer will use its built-in copy.');
   }
 
-  // 3. course details: credits, L-T-P, half semester, description (ASC has no prerequisites field)
-  await pool(codes, async k => {
-    const c = courses[k]; const url = c.det; delete c.det; if (!url) return;
-    const f = {};
-    for (const tr of P(await get(url)).querySelectorAll('tr')) { const a = [...tr.cells].map(txt); if (a.length >= 2) f[a[0]] = a[1]; }
-    c.credits = parseFloat(f['Total Credits']) || 0;
-    c.ltp = [f['Lecture'], f['Tutorial'], f['Practical']].map(x => String(parseFloat(x) || 0)).join('-');
-    c.half = f['Half Semester'] === 'Y';
-    c.desc = (f['Description'] || '').slice(0, 900);
-    const pre = Object.keys(f).find(x => /pre.?req/i.test(x));
-    if (pre && f[pre]) c.prereq = f[pre];
-    c.prereq ||= '';
-  }, 'course details');
-
-  // 4. past offerings of every course (running now or not): slot and instructors per division
-  const sems = [];
-  for (let y = CUR.year - PAST_YEARS; y <= CUR.year; y++) for (const s of [1, 2]) if (y < CUR.year || s < CUR.sem) sems.push({ y, s });
-  const jobs = []; for (const sm of sems) for (const d of depts) jobs.push({ sm, d });
-  const past = {}; // base code -> "y-s" -> div -> { slot, ins }; the M division is kept under "M"
-  const meta = {}; // base code -> { name, type, dept, y, s } from its latest past listing, for courses not running now
-  await pool(jobs, async ({ sm, d }) => {
-    for (const r of parseRunning(await get(runUrl(d.prefix, sm.y, sm.s)))) {
-      const mt = meta[r.code];
-      if (!mt || sm.y * 10 + sm.s > mt.y * 10 + mt.s) meta[r.code] = { name: r.name, type: r.type, dept: d.prefix.split(',')[0], deptName: d.name, y: sm.y, s: sm.s };
-      const o = ((past[r.code] ||= {})[`${sm.y}-${sm.s}`] ||= {});
-      o[r.div || '-'] = { slot: r.slot, ins: r.ins };
-    }
-  }, 'past offerings');
+  // 3. course pages: what belongs to the course itself, whatever the semester: name, credits, L-T-P-S, half semester,
+  // text references, description and when ASC last updated the page. Fetched once per course, for every course offered in any semester.
+  const statics = {};   // base code -> static fields
+  const brText = el => el ? P(el.innerHTML.replace(/<br\s*\/?>/gi, '\n')).body.textContent.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') : '';
+  let shown = false;
+  await pool(Object.keys(meta), async b => {
+    const m = meta[b], st = statics[b] = { name: m.name, type: m.type, dept: m.dept, deptName: m.deptName };
+    if (!m.det) return;
+    const doc = P(await get(m.det)), f = {}, el = {};
+    for (const tr of doc.querySelectorAll('tr')) { const a = [...tr.cells]; if (a.length >= 2 && txt(a[0])) { f[txt(a[0])] = txt(a[1]); el[txt(a[0])] = a[1]; } }
+    if (!shown && Object.keys(f).length) { shown = true; console.log('ASC sync: course page fields (' + b + '): ' + Object.keys(f).join(' | ')); }
+    const key = re => Object.keys(f).find(x => re.test(x));
+    const nm = key(/^course\s*name/i); if (nm && f[nm]) st.name = f[nm];
+    st.credits = parseFloat(f[key(/total\s*credit/i)]) || 0;
+    st.ltp = [/^lecture/i, /^tutorial/i, /^practical/i, /self/i].map(re => String(parseFloat(f[key(re)]) || 0)).join('-');
+    st.half = /^y/i.test(f[key(/half\s*sem/i)] || '');
+    const tr = key(/text|reference/i); if (tr) st.textRef = brText(el[tr]).slice(0, 2000);
+    st.desc = (f[key(/^description/i)] || '').slice(0, 2000);
+    const pre = key(/pre.?req/i); if (pre && f[pre]) st.prereq = f[pre];
+    const up = key(/updat/i);
+    const upd = up ? f[up] : ((doc.body?.textContent || '').match(/last\s*updated\s*(?:on)?\s*[:\-]?\s*([^\n]{4,40}?)\s*(?:\n|$)/i) || [])[1];
+    if (upd) st.updated = upd.trim();
+  }, 'course pages');
+  // prerequisites from the running-courses table, for courses whose own page has none
+  for (const k of Object.keys(offers).sort().reverse()) for (const [ck, o] of Object.entries(offers[k])) {
+    const st = statics[ck.replace(/ \(M\)$/, '')]; if (st && !st.prereq && o.pre) st.prereq = o.pre;
+    delete o.pre;
+  }
 
   // 5. grading stats for each past offering, one entry per section
-  const old = {}; // courses with past grades that don't run this semester
+  const grades = {}; // course key -> graded offerings, newest first
   const gj = []; for (const k of Object.keys(past)) for (const ys of Object.keys(past[k])) gj.push({ k, ys });
   await pool(gj, async ({ k, ys }) => {
     const [y, s] = ys.split('-');
@@ -639,21 +704,48 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
       if ((o.ins && o.ins.length) || !same(o => o.ins.map(norm).join('|'))) return o;
       return { slot: o.slot || (same(o => o.slot) ? taught[0].slot : ''), ins: taught[0].ins };
     };
-    // the "section M" table goes to the M course, the rest to the regular one; courses not running now go to pastCourses
+    // the "section M" table goes to the M course, the rest to the regular one
     for (const mk of [false, true]) {
       const key = keyOf(k, mk ? 'M' : ''), part = secs.filter(x => (x.div === 'M') === mk);
       if (!part.length) continue;
-      const m0 = meta[k] || {};
-      const c = courses[key] || old[key] || (old[key] = { code: key, ...(mk && { base: k, minor: true }), dept: m0.dept || '', deptName: m0.deptName || '', name: m0.name || '', type: m0.type || '' });
-      if (c && part.length) (c.history ||= []).push({ y: +y, s: +s, sections: part.map(x => ({ ...x, slot: info(x.div).slot || '', ins: info(x.div).ins || [] })) });
+      (grades[key] ||= []).push({ y: +y, s: +s, sections: part.map(x => ({ ...x, slot: info(x.div).slot || '', ins: info(x.div).ins || [] })) });
     }
   }, 'grading stats');
-  for (const c of [...Object.values(courses), ...Object.values(old)]) if (c.history) c.history.sort((a, b) => b.y - a.y || b.s - a.s);
+  for (const h of Object.values(grades)) h.sort((a, b) => b.y - a.y || b.s - a.s);
 
-  const data = { version: 1, syncedAt: new Date().toISOString(), current: CUR, depts, courses: Object.values(courses), pastCourses: Object.values(old), ...(prereq && { prereq }) };
+  // 6. compact: most sections meet at their slot's usual times, so each semester's usual times per slot are stored once
+  // (slotTimes: from a semester on, only the slots whose usual times changed), and a section's own times only when they differ.
+  // Restriction lists and division tables repeat across semesters: each distinct one is stored once and referred to by number.
+  const DAYO = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+  const bare = t => (t.match(/^[A-Za-z]+-[0-9A-Z]*-\d\d:\d\d(?::\d\d)?-\d\d:\d\d(?::\d\d)?-?/) || [t])[0];   // minus the room ASC appends
+  const tsort = ts => ts.map(bare).sort((a, b) => (DAYO[a.slice(0, 3)] ?? 9) - (DAYO[b.slice(0, 3)] ?? 9) || a.localeCompare(b));
+  const roomOk = s => s.times.every(t => { const x = t.slice(bare(t).length).replace(/^\s*Class Room\s*:\s*/i, '').trim(); return !x || x === s.venue; });
+  const slotTimes = {}, run = {}, restrs = [], divDefs = [], rIx = new Map(), dIx = new Map();
+  const ix = (arr, m, v) => { const k = JSON.stringify(v); if (!m.has(k)) { m.set(k, arr.length); arr.push(v); } return m.get(k); };
+  for (const k of Object.keys(offers).sort((a, b) => a.split('-')[0] - b.split('-')[0] || a.split('-')[1] - b.split('-')[1])) {
+    const cnt = {};
+    for (const o of Object.values(offers[k])) for (const s of o.sections) if (s.times.length) { const t = tsort(s.times).join('|'); ((cnt[s.slot] ||= {})[t] = (cnt[s.slot][t] || 0) + 1); }
+    const usual = {};
+    for (const [sl, ts] of Object.entries(cnt)) { const [t, n] = Object.entries(ts).sort((a, b) => b[1] - a[1])[0]; if (n >= 2) usual[sl] = t; }
+    const ch = {}; for (const [sl, t] of Object.entries(usual)) if (run[sl] !== t) { ch[sl] = t.split('|'); run[sl] = t; }
+    if (Object.keys(ch).length) slotTimes[k] = ch;
+    for (const o of Object.values(offers[k])) {
+      if (o.restr.length) o.r = ix(restrs, rIx, o.restr);
+      delete o.restr; if (!o.cat) delete o.cat;
+      o.sections = o.sections.map(s => {
+        const x = { ins: s.ins };
+        for (const f of ['div', 'slot', 'venue', 'limit', 'half']) if (s[f]) x[f] = s[f];
+        if (!(roomOk(s) && usual[s.slot] && tsort(s.times).join('|') === usual[s.slot])) x.t = s.times;
+        if (s.divDef) x.dd = ix(divDefs, dIx, s.divDef);
+        return x;
+      });
+    }
+  }
+
+  const data = { version: 2, syncedAt: new Date().toISOString(), current: CUR, depts, sems: Object.keys(offers).sort().reverse(), slotTimes, courses: statics, offers, grades, restrs, divDefs, ...(prereq && { prereq }) };
   window.__ascData = data;
   if (window.__ascNoDownload) { say(`done, ${codes.length} courses.`); return data; }
-  say(`${Object.keys(old).length} past courses not running now also have grades.`);
+  say(`${Object.keys(grades).length} courses have past grades.`);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
   a.download = `asc-courses-${CUR.year}-${CUR.sem}.json`;
@@ -701,7 +793,10 @@ const SYNC_SCRIPT = $('#syncSrc').textContent;
 // ---- state ----
 // D: the synced ASC data (kept in IndexedDB). WL: the timetable wishlist (kept in localStorage),
 // an ordered list of { code, slot, locked, name, credits }; order inside a slot is the card order.
-let D = null, byCode = {}, sel = null, WL = [];
+// RAW: the synced file as stored (version 2: every semester; a version 1 file is converted on load).
+// D: the semester being viewed, built from RAW in the shape the page draws from; byCode: its courses by code.
+// LB: the latest semester's courses by code: the timetable always plans the latest semester, whichever one is viewed.
+let RAW = null, D = null, byCode = {}, LB = {}, VIEW_KEY = '', LATEST = '', sel = null, WL = [];
 try { WL = JSON.parse(localStorage.getItem('iitb-wl') || '[]'); } catch (e) {}
 const saveWL = () => { try { localStorage.setItem('iitb-wl', JSON.stringify(WL)); } catch (e) {} };
 // blacklist: course codes the student's department doesn't credit, compared without spaces ("GNR652" = "GNR 652"); an (M) version follows its course
@@ -754,10 +849,10 @@ function cleanName(n) { return String(n).replace(/^\s*[A-Z0-9]{1,3}\s*[\p{Pd}\u2
 function cleanIns(ns) { const seen = new Set(); return ns.map(cleanName).filter(n => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return k && !seen.has(k) && seen.add(k); }); }
 const insOf = c => cleanIns(c.sections.flatMap(s => s.ins));
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
-const cr = w => (byCode[w.code]?.credits ?? w.credits) || 0;
+const cr = w => (LB[w.code]?.credits ?? w.credits) || 0;
 // half semester: '1' first half, '2' second half, 'H' half but which one varies or is unknown, '' full semester
 const halfOf = c => { const h = [...new Set(c.sections.map(s => s.half || ''))]; return h.length === 1 && h[0] ? h[0] : h.some(Boolean) || c.half ? 'H' : ''; };
-const halfW = w => (byCode[w.code] ? halfOf(byCode[w.code]) : w.half) || '';
+const halfW = w => (LB[w.code] ? halfOf(LB[w.code]) : w.half) || '';
 const HALF = { '1': '1st half', '2': '2nd half', H: 'half sem' };
 const halfChip = h => h ? `<span class="chip">${HALF[h]}</span>` : '';
 const overlap = (a, b) => { const x = halfW(a) + halfW(b); return x !== '12' && x !== '21'; };   // a 1st-half and a 2nd-half course can share a slot
@@ -769,11 +864,22 @@ const colOf = slot => WL.filter(w => w.slot === slot).sort((a, b) => b.locked - 
 let PROFS = new Map();
 function buildProfs() {
   PROFS = new Map();
-  const add = n => { n = n.replace(/^[\s\-–]+/, '').replace(/\s+/g, ' ').trim(); const k = norm(n); if (!k) return null; let p = PROFS.get(k); if (!p) PROFS.set(k, p = { k, names: {}, cur: new Set(), depts: new Set(), offs: [] }); p.names[n] = (p.names[n] || 0) + 1; return p; };
-  for (const c of [...D.courses, ...(D.pastCourses || [])]) {
-    for (const s of c.sections || []) for (const n of s.ins) { const p = add(n); if (p) { p.cur.add(c.code); p.depts.add(c.dept); } }
-    for (const hh of c.history || []) for (const s of hh.sections) for (const n of s.ins) {
-      const p = add(n); if (p) { p.depts.add(c.dept); p.offs.push({ code: c.code, cname: c.name, type: c.type, minor: !!c.minor, y: hh.y, s: hh.s, div: s.div, slot: s.slot, ins: s.ins, g: s.g }); }
+  const add = n => { n = n.replace(/^[\s\-–]+/, '').replace(/\s+/g, ' ').trim(); const k = norm(n); if (!k) return null; let p = PROFS.get(k); if (!p) PROFS.set(k, p = { k, names: {}, cur: new Set(), other: new Map(), depts: new Set(), offs: [] }); p.names[n] = (p.names[n] || 0) + 1; return p; };
+  // cur: what they teach in the semester being viewed; other: course -> the other semesters they taught it in
+  for (const v of RAW.sems) for (const [k, o] of Object.entries(RAW.offers[v] || {})) {
+    const dp = statOf(k).dept;
+    for (const sc of o.sections) for (const n of cleanIns(sc.ins || [])) {
+      const p = add(n); if (!p) continue;
+      if (dp) p.depts.add(dp);
+      if (v === VIEW_KEY) p.cur.add(k); else (p.other.get(k) || p.other.set(k, new Set()).get(k)).add(v);
+    }
+  }
+  for (const [k, hs] of Object.entries(RAW.grades)) {
+    const st = statOf(k);
+    for (const hh of hs) for (const sc of hh.sections) for (const n of sc.ins) {
+      const p = add(n); if (!p) continue;
+      if (st.dept) p.depts.add(st.dept);
+      p.offs.push({ code: k, cname: st.name || '', type: st.type || '', minor: / \(M\)$/.test(k), y: hh.y, s: hh.s, div: sc.div, slot: sc.slot, ins: sc.ins, g: sc.g });
     }
   }
   for (const p of PROFS.values()) {
@@ -807,7 +913,7 @@ function openProf(k, fromList, quiet) {
   renderProfs(); renderProf();
   if (!fromList) $('#ilist .irow.on')?.scrollIntoView?.({ block: 'nearest' });
   if (narrow() || !fromList) $('#pf').scrollIntoView?.({ block: 'start' });
-  if (!quiet) remember('#i=' + encodeURIComponent(k));
+  if (!quiet) remember('#i=' + encodeURIComponent(k) + semSfx());
 }
 function renderProf() {
   const p = PROFS.get(PF); if (!p) return;
@@ -820,12 +926,13 @@ function renderProf() {
   const groups = new Map(); for (const o of vis) (groups.get(o.code) || groups.set(o.code, []).get(o.code)).push(o);
   const all = pool(vis), oldest = p.offs.length ? p.offs[p.offs.length - 1] : null;
   const opt = (k, l) => `<label><input type="checkbox" data-pfh="${k}"${PF_HIDE[k] ? ' checked' : ''}> ${l}</label>`;
-  $('#pf').innerHTML = `<button class="back" data-back="#ilist">Back to instructors</button><h2 class="pfn">${esc(p.name)}</h2><div><span class="mut">Teaching now:</span> ${p.cur.size ? [...p.cur].sort().map(c => `<button class="cc" data-open="${esc(c)}">${esc(c)}</button>`).join(' ') : '<span class="mut">nothing this semester</span>'}</div>
+  $('#pf').innerHTML = ccLegIn(`<button class="back" data-back="#ilist">Back to instructors</button><div class="pfhead"><h2 class="pfn">${esc(p.name)}</h2><!--ccleg--></div><div class="pfnow"><span class="mut">Teaching in ${esc(semAY(D.current.year, D.current.sem))}:</span> ${p.cur.size ? [...p.cur].sort(byNum).map(ccBtn).join(' ') : '<span class="mut">nothing</span>'}</div>
+    ${p.other.size ? `<div class="pfnow"><span class="mut">Other offerings:</span> ${[...p.other.keys()].sort(byNum).map(ccBtn).join(' ')}</div>` : ''}
     <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
     ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${nStu(tot(all))}</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
-    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b class="pfn">${esc(os[0].cname)}</b><span class="pfsub mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${nStu(tot(g))}</span></div>${bar(g)}
+    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${known(code) ? ccBtn(code) : `<span class="cc">${esc(code)}</span>`}<b class="pfn">${esc(os[0].cname)}</b><span class="pfsub mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${nStu(tot(g))}</span></div>${bar(g)}
       ${os.map((o, i) => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs${i ? '' : ' first'}"><div class="meta"><b class="pfsem">${semAY(o.y, o.s)}</b><span class="chip">Slot ${esc(o.slot || '?')}</span>${o.div ? `<span class="chip" title="Division">Div ${esc(o.div)}</span>` : ''}<span class="pfsub mut">${nStu(tot(gg))}${co.length ? ` · co-taught with ${profLinks(co)}` : ''}</span></div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
-    <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`;
+    <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`);
 }
 $('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });
 
@@ -835,26 +942,108 @@ function showFresh() {
   if (!D) return;
   const t = new Date(D.syncedAt).getTime(), days = (Date.now() - t) / 864e5;
   $('#status').innerHTML = `<span class="fresh${days > 14 ? ' stale' : days > 3 ? ' old' : ''}" title="${esc(new Date(t).toLocaleString())}">Synced ${ago(t)}${SRC === 'shipped' ? ' (shared copy)' : ''} <button id="bResync">Resync</button></span>`;
-  $('#sem').textContent = `${semLong(D.current.year, D.current.sem)} · ${D.courses.length} courses`;
+  $('#semTxt').textContent = semAY(D.current.year, D.current.sem); $('#cntTxt').textContent = `${D.courses.length} courses`; $('#semBox').hidden = false;
 }
 setInterval(showFresh, 6e4);
 $('#status').addEventListener('click', e => { if (e.target.id === 'bResync') $('#dSync').showModal(); });
 // src: 'mine' for the student's own sync or import, 'shipped' for the copy published with the site (data.json)
 let SRC = 'mine';
+const semKey = (y, s) => `${y}-${s}`;
+const baseOf = k => k.replace(/ \(M\)$/, '');
+const statOf = k => RAW.courses[baseOf(k)] || {};
+const byNum = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+// a version 1 file (this semester's courses, plus past grades) in the version 2 shape: one semester
+function fromV1(d) {
+  const k = semKey(d.current.year, d.current.sem), courses = {}, offers = { [k]: {} }, grades = {};
+  for (const c of [...d.courses, ...(d.pastCourses || [])]) {
+    const st = courses[baseOf(c.code)] ||= {};
+    for (const f of ['name', 'type', 'dept', 'deptName', 'credits', 'ltp', 'half', 'desc', 'prereq']) if (c[f] != null && c[f] !== '' && (st[f] == null || st[f] === '' || !c.minor)) st[f] = c[f];
+    if (c.sections) offers[k][c.code] = { cat: c.cat, restr: c.restr || [], sections: c.sections.map(({ times, ...x }) => ({ ...x, t: times || [] })) };
+    if (c.history?.length) grades[c.code] = c.history;
+  }
+  return { version: 2, syncedAt: d.syncedAt, current: d.current, depts: d.depts, sems: [k], slotTimes: {}, courses, offers, grades, restrs: [], divDefs: [], ...(d.prereq && { prereq: d.prereq }) };
+}
+// the usual times of each slot in semester v: every slotTimes change up to v, in order
+function slotDefaults(v) {
+  const n = k => k.split('-').map(Number), [y, s] = n(v), out = {};
+  for (const k of Object.keys(RAW.slotTimes || {}).sort((a, b) => n(a)[0] - n(b)[0] || n(a)[1] - n(b)[1])) { const [ky, ks] = n(k); if (ky < y || (ky === y && ks <= s)) Object.assign(out, RAW.slotTimes[k]); }
+  return out;
+}
+// one course as the page draws it: its own (static) fields, plus semester v's offering o when it has one
+function courseObj(k, o, def) {
+  const st = statOf(k), m = / \(M\)$/.test(k);
+  const c = { code: k, ...(m && { base: baseOf(k), minor: true }), dept: st.dept || '', deptName: st.deptName || '', name: st.name || '', type: st.type || '', credits: st.credits, ltp: st.ltp || '', half: !!st.half,
+    desc: st.desc || '', textRef: st.textRef || '', updated: st.updated || '', prereq: st.prereq || '', history: RAW.grades[k] || [] };
+  if (o) Object.assign(c, { cat: o.cat || '', restr: o.restr || RAW.restrs[o.r] || [], sections: o.sections.map(x => ({ div: x.div || '', slot: x.slot || '', ins: cleanIns(x.ins || []), venue: x.venue || '', times: x.t ?? def[x.slot] ?? [], limit: x.limit || '', half: x.half || '', ...((x.divDef || x.dd != null) && { divDef: x.divDef || RAW.divDefs[x.dd] }) })) });
+  return c;
+}
+// semester v, built once per load
+const VIEWS = new Map();
+function view(v) {
+  if (VIEWS.has(v)) return VIEWS.get(v);
+  const off = RAW.offers[v] || {}, def = slotDefaults(v), by = {};
+  const courses = Object.entries(off).map(([k, o]) => courseObj(k, o, def));
+  for (const c of courses) { fixExtras(c); by[c.code] = c; }
+  const [y, s] = v.split('-').map(Number);
+  const out = { key: v, current: { year: y, sem: s }, syncedAt: RAW.syncedAt, depts: RAW.depts, courses, byCode: by, pastCourses: Object.keys(RAW.grades).filter(k => !off[k]).map(k => courseObj(k)) };
+  VIEWS.set(v, out); return out;
+}
+// semesters each course ran in, newest first; course codes without spaces (as the prerequisite sheet writes them) -> code
+let OFF = new Map(), KEYS = new Map();
+const known = k => OFF.has(k) || !!RAW?.grades[k];
+const inLatest = k => !!RAW?.offers[LATEST]?.[k];
+// a course code as a link: in the accent colour when it runs in the latest semester, a quieter shade when it only ran in others
+// the legend for course links: one sample of each kind of link the html has, none when it has no links.
+// It shows the links themselves, so it reads as a key and not as checkboxes.
+const ccLeg = h => {
+  const now = /<button class="cc" /.test(h), past = /<button class="cc past"/.test(h);
+  return now || past ? `<span class="legend ccl">${now ? `<span class="cc">${CCLEG_NOW}</span>` : ''}${past ? '<span class="cc past">Other semesters</span>' : ''}</span>` : '';
+};
+// html with its <!--ccleg--> marker replaced by the legend for its links
+const ccLegIn = h => h.replace('<!--ccleg-->', ccLeg(h));
+const ccBtn = k => `<button class="cc${inLatest(k) ? '' : ' past'}" data-open="${esc(k)}" title="${inLatest(k) ? `Running in ${esc(semAY(...LATEST.split('-')))}` : 'Ran in other semesters'}">${esc(k)}</button>`;
+let CCLEG_NOW = '';
 function load(data, src = 'mine') {
-  D = data; byCode = {}; SRC = src;
-  PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
+  RAW = data.version >= 2 ? data : fromV1(data); SRC = src; VIEWS.clear();
+  RAW.sems = (RAW.sems || Object.keys(RAW.offers)).filter(v => RAW.offers[v]).sort((a, b) => b.split('-')[0] - a.split('-')[0] || b.split('-')[1] - a.split('-')[1]);
+  LATEST = semKey(RAW.current.year, RAW.current.sem); if (!RAW.offers[LATEST]) LATEST = RAW.sems[0];
+  PRE = RAW.prereq ? { ...RAW.prereq, src: `ASC prerequisite page, synced ${new Date(RAW.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
   // syncs saved before names were cleaned may list one instructor twice, once as "- Name": clean them here
-  for (const c of [...D.courses, ...(D.pastCourses || [])]) for (const s of [...(c.sections || []), ...(c.history || []).flatMap(h => h.sections || [])]) if (s.ins) s.ins = cleanIns(s.ins);
-  for (const c of D.courses) { fixExtras(c); byCode[c.code] = c; }
+  for (const hs of Object.values(RAW.grades)) for (const h of hs) for (const x of h.sections || []) if (x.ins) x.ins = cleanIns(x.ins);
+  // files synced before the sync preferred lecture rows may file a section's grades under its tutorial's slot (MA 412: X, not 11):
+  // when that term's offering has a numbered slot for the same division, use it
+  for (const [k, hs] of Object.entries(RAW.grades)) for (const h of hs) {
+    const o = RAW.offers[semKey(h.y, h.s)]?.[k]; if (!o) continue;
+    for (const x of h.sections) if (!/^\d+$/.test(x.slot || '')) {
+      const m = o.sections.find(y => (y.div || '') === (x.div === 'M' ? 'M' : x.div || '') && /^\d+$/.test(y.slot || '')) || (o.sections.filter(y => /^\d+$/.test(y.slot || '')).length === 1 ? o.sections.find(y => /^\d+$/.test(y.slot || '')) : null);
+      if (m) x.slot = m.slot;
+    }
+  }
+  OFF = new Map(); KEYS = new Map();
+  for (const v of RAW.sems) for (const k of Object.keys(RAW.offers[v])) (OFF.get(k) || OFF.set(k, []).get(k)).push(v);
+  for (const k of [...OFF.keys(), ...Object.keys(RAW.grades)]) if (!/ \(M\)$/.test(k)) KEYS.set(codeKey(k), k);
+  CCLEG_NOW = `Running in ${esc(semAY(...LATEST.split('-')))}`;
+  LB = view(LATEST).byCode;
   // plans saved before this may hold a course in its tutorial's slot (or in X for XE/XA/XB): move it to its main slot
   let moved = false;
   for (const w of WL) {
-    const c = byCode[w.code]; if (!c || slotsOf(c).includes(w.slot)) continue;
+    const c = LB[w.code]; if (!c || slotsOf(c).includes(w.slot)) continue;
     const ex = c.sections.find(s => s.extra && (s.slot === w.slot || (w.slot === 'X' && EXTRA.has(s.slot)))); if (!ex) continue;
     w.slot = c.sections.find(s => !s.extra && (s.div || '') === (ex.div || ''))?.slot || slotsOf(c)[0]; moved = true;
   }
   if (moved) saveWL();
+  $('#semSel').innerHTML = RAW.sems.map(v => `<option value="${v}">${esc(semAY(...v.split('-')))}</option>`).join('');
+  $('#semSel').disabled = RAW.sems.length < 2;
+  PF = null; $('#pf').innerHTML = '<div class="empty">Pick an instructor to see their past grading.</div>';
+  VIEW_KEY = ''; setView(LATEST);
+  go(location.hash); window.history.replaceState({ n: navPos }, '');
+}
+// show semester v everywhere but the timetable: course list and filters, the open course, instructors
+function setView(v) {
+  if (v === VIEW_KEY || !RAW.offers[v]) return;
+  VIEW_KEY = v; D = view(v); byCode = D.byCode;
+  if (sel && !byCode[sel]) { sel = null; $('#chead').innerHTML = '<div class="blk empty">Pick a course.</div>'; $('#detail').innerHTML = ''; }
+  $('#semSel').value = v;
   showFresh();
   // a reload keeps the filters the student had chosen, where the new data still has them
   const opt = (el, vals, first) => { const was = el.value; el.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join(''); if (vals.some(v => v[0] === was)) el.value = was; };
@@ -864,11 +1053,13 @@ function load(data, src = 'mine') {
   $('#fSlot').innerHTML = sl.map(s => `<label><input type="checkbox" value="${esc(s)}"${was.includes(s) ? ' checked' : ''}>${esc(s)}</label>`).join(''); slotSum();
   opt($('#fType'), [...new Set(D.courses.map(c => c.type))].filter(Boolean).sort().map(t => [t, t]), 'All types');
   opt($('#fCat'), [...new Set(D.courses.map(c => c.cat))].filter(Boolean).sort().map(t => [t, t.replace(/\.$/, '')]), 'All categories');
-  $('#iDept').innerHTML = $('#fDept').innerHTML;
-  PF = null; $('#pf').innerHTML = '<div class="empty">Pick an instructor to see their past grading.</div>';
-  buildProfs(); renderList(); renderProfs(); renderPlan();
-  go(location.hash); window.history.replaceState({ n: navPos }, '');
+  const di = $('#iDept').value; $('#iDept').innerHTML = $('#fDept').innerHTML; $('#iDept').value = di;
+  buildProfs(); renderList(); renderProfs(); renderPlan(); if (sel) renderDetail();
+  if (PF) PROFS.has(PF) ? renderProf() : (PF = null, $('#pf').innerHTML = '<div class="empty">Pick an instructor to see their past grading.</div>');
 }
+// the history entry for a course: its code, and the semester when it isn't the latest
+const semSfx = () => VIEW_KEY !== LATEST ? `&s=${VIEW_KEY}` : '';
+const hashFor = k => `#c=${encodeURIComponent(k)}${semSfx()}`;
 
 // ---- course list ----
 // the slot filter picks any number of slots; a course shows if it meets in any of them
@@ -893,7 +1084,7 @@ function renderList() {
   if (!D) return;
   const rows = shown();
   $('#cnt').textContent = `${rows.length} course${rows.length === 1 ? '' : 's'}`;
-  const inWL = new Set(WL.map(w => w.code));
+  const inWL = new Set(VIEW_KEY === LATEST ? WL.map(w => w.code) : []);
   const head = '<div class="rhead"><span>Code</span><span>Course · instructor</span><span>Category</span><span>Credits</span><span>Slot</span></div>';
   $('#list').innerHTML = head + (rows.length ? rows.map(c => `<div class="row${c.code === sel ? ' on' : ''}${isBl(c.code) ? ' bl' : ''}" data-c="${esc(c.code)}" tabindex="0">
     <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
@@ -964,7 +1155,7 @@ const LEGEND = `<span class="legend">${[...BUCKETS, { l: 'Other', c: 'var(--gry)
 const twin = c => byCode[c.minor ? c.base : c.code + ' (M)'];
 const sameSec = (a, b) => a.slot === b.slot && a.ins.length > 0 && a.ins.map(norm).sort().join() === b.ins.map(norm).sort().join();
 const pair = c => c.minor ? [twin(c), c] : [c, twin(c)];   // [regular, M]
-const canCombine = c => { const [r, m] = pair(c); return !!(r && m) && m.sections.every(x => r.sections.some(y => sameSec(x, y))); };
+const canCombine = c => { const [r, m] = pair(c); return !!(r?.sections && m?.sections) && m.sections.every(x => r.sections.some(y => sameSec(x, y))); };
 const COMB = new Set();   // regular codes whose grades are shown combined
 const isComb = c => COMB.has(pair(c)[0]?.code) && canCombine(c);
 // regular offerings, with each M section added into the regular section of the same term, slot and prof
@@ -989,7 +1180,7 @@ function history(c) {
   if (!offs.length) return '<p class="none">No past grades on ASC.</p>';
   const one = h => h.sections.map(s => {
     const b = gradeBar(s.g);
-    const prof = !s.ins.length ? '<span class="mut">prof unknown</span>' : sameProf(c, s) ? `<b>${profLinks(s.ins)}</b>` : `${profLinks(s.ins)} <span class="mut">(different prof)</span>`;
+    const prof = !s.ins.length ? '<span class="mut">prof unknown</span>' : !c.sections ? profLinks(s.ins) : sameProf(c, s) ? `<b>${profLinks(s.ins)}</b>` : `${profLinks(s.ins)} <span class="mut">(different prof)</span>`;
     // a combined section's div ends in "+ M": its own division, if any, then a tag for the minor (M) students pooled in
     const dv = (s.div || '').replace(/\s*\+ M$/, '');
     return `<div class="gs"><div class="meta"><b class="pfsem">${semAY(h.y, h.s)}</b><span class="chip">Slot ${esc(s.slot || '?')}</span>${dv ? `<span class="chip" title="Division">Div ${esc(dv)}</span>` : ''}${s.plusM ? '<span class="chip" title="Minor (M) students combined in">+ M</span>' : ''}`
@@ -1003,12 +1194,11 @@ function history(c) {
 const progsOf = r => r.p || PRE.progs.map((_, i) => i).filter(i => !r.px.includes(i));
 const applies = r => !MY.size || progsOf(r).some(i => MY.has(catOf(PRE.progs[i])));
 const codeKey = s => s.toUpperCase().replace(/\s+/g, '');
-// course expression: codes become links when the course runs this semester
+// course expression: codes become links for every course with data in any semester, coloured by whether it runs in the latest
 const exprHtml = x => `<span class="expr">${x.split(' ').map(t => {
   if (/^(AND|OR|\(|\))$/.test(t)) return `<span class="op">${t === 'AND' ? 'and' : t === 'OR' ? 'or' : t}</span>`;
-  const c = D && D.courses.find(c => !c.minor && codeKey(c.code) === t);
-  const shown = c ? c.code : t.replace(/^([A-Z]+)(\d{3})$/, '$1 $2');
-  return c ? `<button class="cc" data-open="${esc(c.code)}" title="Running this semester: open it">${esc(shown)}</button>` : `<span class="cc">${esc(shown)}</span>`;
+  const k = KEYS.get(t);
+  return k ? ccBtn(k) : `<span class="cc">${esc(t.replace(/^([A-Z]+)(\d{3,4})$/, '$1 $2'))}</span>`;
 }).join(' ')}</span>`;
 // programmes behind a fold, greyed: "All except …" when the set covers more than half
 const progFold = set => {
@@ -1036,7 +1226,7 @@ function prereqs(c) {
       <div class="prow"><span class="k">Department</span><div><span class="chip">${esc(r.d)}</span></div></div>
       <div class="prow"><span class="k">Programmes</span><div>${progFold(new Set(progsOf(r)))}</div></div></div>`;
   };
-  return asc + `<p class="cnts mut">${n(rules.length, 'entr')} found. ${n(use.length, 'entr')} listed.</p>` + (use.length ? use.map(one).join('') : '<p class="mut">No rule for your programme.</p>') +
+  return asc + `<div class="cntrow"><p class="cnts mut">${n(rules.length, 'entr')} found. ${n(use.length, 'entr')} listed.</p><!--ccleg--></div>` + (use.length ? use.map(one).join('') : '<p class="mut">No rule for your programme.</p>') +
     (hid ? `<p class="mut" style="font-size:13px">${hid} rule${hid === 1 ? '' : 's'} for other programmes ${PRE_ALL ? 'shown faded' : 'hidden'}. <button class="lnk" id="bPreAll">${PRE_ALL ? 'Hide' : 'Show'}</button></p>` : '');
 }
 
@@ -1052,32 +1242,63 @@ function divDefs(c) {
 // ---- course detail ----
 function renderDetail() {
   const c = byCode[sel]; if (!c) return;
+  const pre = prereqs(c);
   const sl = slotsOf(c), inWL = WL.find(w => w.code === c.code);
   const restr = (c.restr || []).map(r => `<tr><td>${esc(r.batch)}</td><td>${esc(r.dept)}</td><td>${esc(r.program)}</td><td>${esc(r.allowed)}</td></tr>`).join('');
   const blk = (title, body, full, cls = '') => `<section class="blk${full ? ' full' : ''} ${cls}"><h3>${title}</h3>${body}</section>`;
-  $('#chead').innerHTML = `<section class="blk"><button class="back" data-back="#list">Back to courses</button><div class="mut">${esc(c.dept)} · ${esc(c.deptName)}</div>
+  // "See past offerings": the course popup, for a course that ran in another semester or has past grades
+  const past = (OFF.get(c.code) || []).some(v => v !== VIEW_KEY) || c.history.length > 0;
+  $('#chead').innerHTML = `<section class="blk">${past ? `<button class="pastb" data-pop="${esc(c.code)}">See past offerings</button>` : ''}<button class="back" data-back="#list">Back to courses</button><div class="mut">${esc(c.dept)} · ${esc(c.deptName)}</div>
   <h2${isBl(c.code) ? ' class="bl"' : ''}>${esc(c.code)}</h2>${isBl(c.code) ? '<span class="chip blk">Blacklisted</span>' : ''}<div style="font-size:16px">${esc(c.name)}</div>
   <div class="kv">
-    <div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>L-T-P</small>${esc(c.ltp || '–')}</div>
+    <div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>${ltpLabel(c)}</small>${esc(c.ltp || '–')}</div>
     <div><small>Type</small>${esc(c.type || '–')}</div><div><small>Slot</small>${esc(sl.join(', '))}${extrasOf(c).length ? ` <span class="mut">+ ${esc(extraTimes(c).join(', '))}</span>` : ''}</div><div><small>Runs</small>${halfOf(c) ? HALF[halfOf(c)] : 'Full sem'}</div>
     <div class="w"><small>Category</small>${esc(c.cat || '–')}</div><div class="w"><small>Instructor</small>${insOf(c).length ? profLinks(insOf(c)) : '–'}</div>
   </div>
-  <div class="add">${inWL ? `<span class="chip in">In plan, slot ${esc(inWL.slot)}</span><button data-rm="${esc(c.code)}">Remove</button>` :
-    `${sl.length > 1 ? `<select id="addSlot" aria-label="Slot to add in">${sl.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}<button class="pri" id="bAdd">Add to timetable</button>`}</div></section>
-  ${blk(`Past grading ${pastOf(c).length ? LEGEND : ''}${twin(c) ? `<label class="comb"><input type="checkbox" id="cbComb"${isComb(c) ? ' checked' : ''}${canCombine(c) ? '' : ' disabled'}> Combine with ${esc(twin(c).code)}${canCombine(c) ? '' : ' (slot or prof differs)'}</label>` : ''}`, history(c), false, 'short')}`;
+  <div class="hfoot"><div class="add">${VIEW_KEY !== LATEST ? (LB[c.code] ? `<button data-open="${esc(c.code)}" data-sem="${LATEST}">Open in ${esc(semAY(...LATEST.split('-')))}</button>` : `<span class="mut">Not running in ${esc(semAY(...LATEST.split('-')))}</span>`) :
+    inWL ? `<span class="chip in">In plan, slot ${esc(inWL.slot)}</span><button data-rm="${esc(c.code)}">Remove</button>` :
+    `${sl.length > 1 ? `<select id="addSlot" aria-label="Slot to add in">${sl.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}<button class="pri" id="bAdd">Add to timetable</button>`}</div></div></section>
+  ${blk(`${VIEW_KEY === LATEST ? 'Past grading' : 'Grading'} ${pastOf(c).length ? LEGEND : ''}${twin(c) ? `<label class="comb"><input type="checkbox" id="cbComb"${isComb(c) ? ' checked' : ''}${canCombine(c) ? '' : ' disabled'}> Combine with ${esc(twin(c).code)}${canCombine(c) ? '' : ' (slot or prof differs)'}</label>` : ''}`, history(c), false, 'short')}`;
   $('#detail').innerHTML = `
   ${blk('Sections', `<div class="scroll"><table><tr><th>Div</th><th>Slot</th><th>Half</th><th>Instructor</th><th>Timings</th><th>Venue</th><th>Limit</th></tr>
   ${c.sections.map(s => `<tr><td>${esc(s.div || '–')}</td><td>${esc(s.slot || '–')}</td><td>${s.half ? HALF[s.half] : 'Full'}</td><td>${profLinks(s.ins)}</td><td>${s.times.map(esc).join('<br>')}</td><td>${esc(s.venue)}</td><td>${esc(s.limit)}</td></tr>`).join('')}</table></div>`)}
-  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, prereqs(c), false, 'short')}
+  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, ccLegIn(pre), false, 'short')}
   ${blk('Who can register', restr ? `<div class="scroll"><table><tr><th>Batch</th><th>Dept</th><th>Program</th><th>Rule</th></tr>${restr}</table></div>` : '<p class="none">No registration restrictions on ASC.</p>')}
   ${blk('Division definition', divDefs(c))}
-  ${blk('Description', c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>', true)}`;
+  ${blk('Text references', textRefs(c), true)}
+  ${blk('Description', c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>', true)}
+  ${c.updated ? `<div class="updrow">${updLine(c)}</div>` : ''}`;
 }
+// a version 1 file stored L-T-P; course pages synced since give L-T-P-S (self study)
+const ltpLabel = c => (c.ltp || '').split('-').length === 4 ? 'L-T-P-S' : 'L-T-P';
+// ASC gives a timestamp such as "2015-07-07 17:57:12.572149": shown as a date, "7 Jul 2015"
+const updDate = u => /^\d{4}-\d\d-\d\d/.test(u) ? new Date(u.slice(0, 10) + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : u;
+const updLine = c => c.updated ? `<span class="upd" title="${esc(c.updated)}">Last updated ${esc(updDate(c.updated))}</span>` : '';
+const textRefs = c => c.textRef ? `<p class="tref">${esc(c.textRef)}</p>` : '<p class="none">No text references on ASC.</p>';
+
+// ---- course popup ----
+// a course that isn't offered in the semester being viewed opens here (and any course, from its header's "See past offerings"): what belongs to the course itself, its grades,
+// and the semesters it ran in. Picking a semester closes the popup and opens the course there (a history step, so back returns);
+// the cross only closes it.
+function openPop(k) {
+  if (!known(k)) return;
+  const c = courseObj(k), offs = OFF.get(k) || [];
+  $('#popBody').innerHTML = `<div class="mut">${esc(c.dept)}${c.deptName ? ` · ${esc(c.deptName)}` : ''}</div><h2>${esc(k)}</h2><div style="font-size:16px">${esc(c.name)}</div>
+    <div class="kv"><div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>${ltpLabel(c)}</small>${esc(c.ltp || '–')}</div><div><small>Type</small>${esc(c.type || '–')}</div><div><small>Runs</small>${c.half ? 'Half sem' : 'Full sem'}</div></div>
+    <div class="popoff"><span class="mut">Offerings:</span> ${offs.length ? offs.map(v => `<button class="cc${v === LATEST ? '' : ' past'}" data-open="${esc(k)}" data-sem="${v}">${esc(semAY(...v.split('-')))}</button>`).join(' ') : '<span class="mut">none synced. This file has only this semester\'s courses; sync again for past semesters.</span>'}</div>
+    <section class="blk"><h3>${inLatest(k) ? 'Past grading' : 'Grading'} ${offerings(c).length ? LEGEND : ''}</h3>${history(c)}</section>
+    <section class="blk"><h3>Text references</h3>${textRefs(c)}</section>
+    <section class="blk"><h3>Description</h3>${c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>'}</section>
+    ${updLine(c) ? `<div class="popupd">${updLine(c)}</div>` : ''}`;
+  const d = $('#dPop'); if (!d.open) d.showModal(); $('#popBody').scrollTop = 0;
+}
+$('#bPopX').onclick = () => $('#dPop').close();
+$('#dPop').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
 // ---- timetable wishlist ----
 function addWL(code, slot) {
   if (WL.some(w => w.code === code)) return;
-  const c = byCode[code];
+  const c = LB[code];
   WL.push({ code, slot: slot || slotsOf(c)[0], locked: false, name: c?.name || '', credits: c?.credits || 0, half: c ? halfOf(c) : '' });
   saveWL(); renderPlan(); renderList(); renderDetail();
 }
@@ -1106,7 +1327,7 @@ const slotOfTag = tag => tag.replace(/^(\d+)[A-Z]$/, '$1').replace(/^X\d$/, 'X')
 // a planned course's class times: every time listed for its sections in the slot it was planned in, lectures and tutorials alike
 // the planned slot's own sections, plus the extra parts (tutorial, lab) of the same divisions
 const blocksOf = w => {
-  const ss = byCode[w.code]?.sections || [], divs = new Set(ss.filter(s => s.slot === w.slot && !s.extra).map(s => s.div || ''));
+  const ss = LB[w.code]?.sections || [], divs = new Set(ss.filter(s => s.slot === w.slot && !s.extra).map(s => s.div || ''));
   return ss.filter(s => s.extra ? divs.has(s.div || '') : s.slot === w.slot)
     .flatMap(s => s.times.flatMap(t => parseT(t).map(iv => ({ ...iv, tag: tagOf(t) }))));
 };
@@ -1140,8 +1361,8 @@ function renderPlan() {
     const items = colOf(slot), sum = items.reduce((a, w) => a + cr(w), 0);
     return `<div class="col" data-slot="${esc(slot)}"><h4><span>Slot ${esc(slot)}</span><span class="mut">${items.length ? `${sum} cr` : ''}</span></h4>${WHEN[slot] ? `<div class="when">${WHEN[slot]}</div>` : ''}
       ${items.some(w => w.locked && hits.get(w).some(h => h.x.slot === slot)) ? '<div class="alert">Clashes with a locked course</div>' : ''}
-      ${items.map(w => `<div class="wc${w.locked ? ' lk' : ''}${isBl(w.code) ? ' bl' : ''}${picked.has(w) ? '' : ' bk'}${bad(w) ? ' bad' : ''}" draggable="${!w.locked}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}"><b>${esc(w.code)}</b> <span class="mut">${cr(w)} cr</span> ${halfChip(halfW(w))}<div>${esc(byCode[w.code]?.name || w.name)}</div>${extraOf(w).length ? `<div class="cx">Also meets: ${esc(extraOf(w).join(', '))}</div>` : ''}${line(w)}
-        <div class="acts">${w.locked ? '' : `<button data-mv="-1" data-c="${esc(w.code)}" aria-label="Move ${esc(w.code)} up"${items.findIndex(x => !x.locked) === items.indexOf(w) ? ' disabled' : ''}>↑</button><button data-mv="1" data-c="${esc(w.code)}" aria-label="Move ${esc(w.code)} down"${items.indexOf(w) === items.length - 1 ? ' disabled' : ''}>↓</button>`}<button data-lock="${esc(w.code)}">${w.locked ? 'Unlock' : 'Lock'}</button><button data-open="${esc(w.code)}">Info</button><button data-rm="${esc(w.code)}">Remove</button></div></div>`).join('')}</div>`;
+      ${items.map(w => `<div class="wc${w.locked ? ' lk' : ''}${isBl(w.code) ? ' bl' : ''}${picked.has(w) ? '' : ' bk'}${bad(w) ? ' bad' : ''}" draggable="${!w.locked}" data-c="${esc(w.code)}" data-x="${esc(hits.get(w).map(h => h.x.code).join('|'))}"><b>${esc(w.code)}</b> <span class="mut">${cr(w)} cr</span> ${halfChip(halfW(w))}<div>${esc(LB[w.code]?.name || w.name)}</div>${extraOf(w).length ? `<div class="cx">Also meets: ${esc(extraOf(w).join(', '))}</div>` : ''}${line(w)}
+        <div class="acts">${w.locked ? '' : `<button data-mv="-1" data-c="${esc(w.code)}" aria-label="Move ${esc(w.code)} up"${items.findIndex(x => !x.locked) === items.indexOf(w) ? ' disabled' : ''}>↑</button><button data-mv="1" data-c="${esc(w.code)}" aria-label="Move ${esc(w.code)} down"${items.indexOf(w) === items.length - 1 ? ' disabled' : ''}>↓</button>`}<button data-lock="${esc(w.code)}">${w.locked ? 'Unlock' : 'Lock'}</button><button data-open="${esc(w.code)}" data-sem="${LATEST}">Info</button><button data-rm="${esc(w.code)}">Remove</button></div></div>`).join('')}</div>`;
   };
   // the week: each cell shows its slot's top picks; backups are counted, not listed
   const cell = ([slot, from, to, r0, r1]) => {
@@ -1178,6 +1399,7 @@ $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.cell'); if (!c) return;
   const slot = c.dataset.cell, col = [...document.querySelectorAll('#grid .col')].find(x => x.dataset.slot === slot);
   if (col) { col.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); col.classList.add('flash'); setTimeout(() => col.classList.remove('flash'), 1200); return; }
+  setView(LATEST);
   if (![...document.querySelectorAll('#fSlot input')].some(i => i.value === slot)) return toast(`No course runs in slot ${slot} this semester.`);
   setSlots([slot]); tab('c'); renderList();
 });
@@ -1225,7 +1447,7 @@ const toast = s => { $('#msg').textContent = s; };
 const planRows = () => {
   const slots = [...new Set([...PLACED, ...WL.map(w => w.slot)])];
   return slots.flatMap(s => colOf(s).map((w, i) => {
-    const c = byCode[w.code];
+    const c = LB[w.code];
     return { Slot: w.slot, Position: i + 1, Code: w.code, Name: c?.name || w.name, Credits: cr(w), Half: HALF[halfW(w)] || 'Full', Locked: w.locked ? 'Y' : 'N', Instructors: c ? insOf(c).join(', ') : '', Type: c?.type || '' };
   }));
 };
@@ -1265,7 +1487,7 @@ $('#fX').onchange = async e => {
     const seen = new Set(), got = [];
     for (const r of rows.sort((a, b) => (+a.Position || 0) - (+b.Position || 0))) {
       const code = String(r.Code).trim(); if (seen.has(code)) continue; seen.add(code);
-      const c = byCode[code];
+      const c = LB[code];
       got.push({ code, slot: String(r.Slot ?? '').trim() || (c ? slotsOf(c)[0] : 'None'), locked: /^y/i.test(String(r.Locked ?? '')), name: String(r.Name ?? c?.name ?? ''), credits: +r.Credits || c?.credits || 0,
         half: /^1/.test(String(r.Half ?? '')) ? '1' : /^2/.test(String(r.Half ?? '')) ? '2' : /half/i.test(String(r.Half ?? '')) ? 'H' : '' });
     }
@@ -1298,8 +1520,12 @@ function remember(h) {
   window.history.pushState({ n: ++navPos }, '', h); navTop = navPos; navBtns();
 }
 // show what a history entry points at, without adding a new entry
+// #c=CODE opens a course, #i=NAME an instructor, #s= alone a semester; each in the semester &s= names, else the latest,
+// so back and forward also retrace semester changes
 function go(h) {
-  const k = h.slice(1, 2), v = decodeURIComponent(h.slice(3));
+  const q = new URLSearchParams(h.slice(1)), s = q.get('s'), k = q.has('c') ? 'c' : q.has('i') ? 'i' : '', v = q.get(k) || '';
+  if (s || k) setView(s && RAW.offers[s] ? s : LATEST);
+  if (!k && s) { tab('c'); return; }
   if (k === 'c' && byCode[v]) { sel = v; tab('c'); renderDetail(); renderList(); const l = $('#list'), o = $('#list .row.on'); if (o) l.scrollTop = o.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop - l.clientHeight / 3; }
   else if (k === 'i' && PROFS.has(v)) openProf(v, false, true);
 }
@@ -1319,15 +1545,22 @@ $('#hFwd').onclick = () => window.history.forward();
 navBtns();
 document.addEventListener('click', e => {
   if (e.target.id === 'bPreAll') { PRE_ALL = !PRE_ALL; return renderDetail(); }
+  const pp = e.target.closest('[data-pop]'); if (pp) return openPop(pp.dataset.pop);
   const bk = e.target.closest('[data-back]'); if (bk) return $(bk.dataset.back).scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const pf = e.target.closest('[data-prof]'); if (pf) return openProf(pf.dataset.prof, pf.matches('.irow'));
+  const pf = e.target.closest('[data-prof]'); if (pf && $('#dPop').open) $('#dPop').close();
+  if (pf) return openProf(pf.dataset.prof, pf.matches('.irow'));
   const mv = e.target.closest('[data-mv]'); if (mv) return moveWL(mv.dataset.c, +mv.dataset.mv);
   const t = e.target.closest('.row[data-c], [data-rm], [data-lock], [data-open], #bAdd'); if (!t) return;
-  if (t.matches('.row')) { sel = t.dataset.c; renderDetail(); renderList(); remember('#c=' + encodeURIComponent(sel)); if (narrow()) $('#chead').scrollIntoView({ behavior: 'smooth' }); }
+  if (t.matches('.row')) { sel = t.dataset.c; renderDetail(); renderList(); remember(hashFor(sel)); if (narrow()) $('#chead').scrollIntoView({ behavior: 'smooth' }); }
   else if (t.id === 'bAdd') addWL(sel, $('#addSlot')?.value);
   else if (t.dataset.rm) { WL = WL.filter(w => w.code !== t.dataset.rm); saveWL(); renderPlan(); renderList(); renderDetail(); }
   else if (t.dataset.lock) { const w = WL.find(x => x.code === t.dataset.lock); w.locked = !w.locked; saveWL(); renderPlan(); }
-  else if (t.dataset.open) { sel = t.dataset.open; tab('c'); renderDetail(); renderList(); $('#list .row.on')?.scrollIntoView?.({ block: 'nearest' }); $('#chead').scrollIntoView?.({ block: 'start' }); remember('#c=' + encodeURIComponent(sel)); }
+  else if (t.dataset.open) {
+    // a link to a course: open it in the semester it names, else in the one being viewed, else show the popup
+    if ($('#dPop').open && (t.dataset.sem || byCode[t.dataset.open])) $('#dPop').close();
+    if (t.dataset.sem) setView(t.dataset.sem);
+    if (!byCode[t.dataset.open]) return openPop(t.dataset.open);
+    sel = t.dataset.open; tab('c'); renderDetail(); renderList(); $('#list .row.on')?.scrollIntoView?.({ block: 'nearest' }); $('#chead').scrollIntoView?.({ block: 'start' }); remember(hashFor(sel)); }
 });
 document.querySelectorAll('.mine input').forEach(x => x.checked = MY.has(x.value));
 const myProg = () => { $('#myProg').textContent = [...document.querySelectorAll('.mine input:checked')].map(x => x.parentElement.textContent.trim().replace(/ \(.*\)$/, '')).join(', ') || 'not set'; };
@@ -1352,11 +1585,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fSlotW
 ['#iq', '#iDept'].forEach(s => $(s).addEventListener('input', renderProfs));
 $('#tIns').onclick = () => { tab('i'); renderProfs(); };
 $('#tCourses').onclick = () => tab('c');
+// the semester pill: view another semester; the open course stays open when it ran then too
+$('#semSel').onchange = e => { setView(e.target.value); remember(sel ? hashFor(sel) : `#s=${VIEW_KEY}`); };
 $('#tPlan').onclick = () => { tab('p'); renderPlan(); };
 $('#bImport').onclick = () => $('#fData').click();
 $('#fData').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.courses) || !d.current) throw 0; load(d); idbPut(d); }
+  try { const d = JSON.parse(await f.text()); if (!okData(d)) throw 0; load(d); idbPut(d); }
   catch (err) { $('#status').textContent = 'Not a synced ASC file.'; }
 };
 $('#scr').textContent = SYNC_SCRIPT;
@@ -1414,7 +1649,7 @@ $('#bBlSave').onclick = () => {
 };
 renderPlan();
 // start with the student's own data, then the copy shipped with the site (data.json beside this page) if that is newer
-const okData = d => d && Array.isArray(d.courses) && d.current && d.syncedAt;
+const okData = d => d && d.current && d.syncedAt && (d.version >= 2 ? !!d.offers : Array.isArray(d.courses));
 idbGet().then(async mine => {
   if (okData(mine)) load(mine);
   let shipped = null;

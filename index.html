@@ -259,6 +259,8 @@ dialog::backdrop{background:#0a254099}
 .pfc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--bg)}
 .pfch{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px}
 .pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+/* a solid line between the course's pooled bar and its sections */
+.pfc .gs.first{margin-top:8px;padding-top:8px;border-top:1px solid var(--mut)}
 dialog h2{margin:0 0 6px;font-size:20px}
 dialog ol{padding-left:20px;margin:6px 0}dialog li{margin:3px 0}
 dialog textarea{width:100%;min-height:110px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:inherit}
@@ -810,7 +812,7 @@ function renderProf() {
     <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
     ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${tot(all)} students</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
     ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b>${esc(os[0].cname)}</b><span class="mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${tot(g)} students</span></div>${bar(g)}
-      ${os.map(o => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs"><div class="meta"><b>${semName(o.y, o.s)}${o.div ? ' ' + esc(o.div) : ''}</b><span>Slot ${esc(o.slot || '?')}</span><span>Total ${tot(gg)}</span>${co.length ? `<span class="mut">co-taught with ${profLinks(co)}</span>` : ''}</div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
+      ${os.map((o, i) => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs${i ? '' : ' first'}"><div class="meta"><b>${semName(o.y, o.s)}${o.div ? ' ' + esc(o.div) : ''}</b><span>Slot ${esc(o.slot || '?')}</span><span>Total ${tot(gg)}</span>${co.length ? `<span class="mut">co-taught with ${profLinks(co)}</span>` : ''}</div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
     <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`;
 }
 $('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });

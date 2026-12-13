@@ -123,6 +123,7 @@ button.cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color
 .ccl .cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color:color-mix(in srgb,var(--pink) 45%,var(--mut));background:color-mix(in srgb,var(--pink) 5%,var(--card));font-weight:500}
 .pfnow{margin:4px 0;line-height:1.9}
 /* the course-link legend sits at the top right: beside the instructor's name, or at the end of a section title */
+.cclrow{display:flex;justify-content:flex-end;margin:-2px 0 6px}
 .pfhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}.ccl{margin-left:auto}
 /* the course header's last line: timetable buttons */
 .hfoot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin:12px 0 2px}#chead .hfoot .add{margin:0}
@@ -924,13 +925,13 @@ function renderProf() {
   const groups = new Map(); for (const o of vis) (groups.get(o.code) || groups.set(o.code, []).get(o.code)).push(o);
   const all = pool(vis), oldest = p.offs.length ? p.offs[p.offs.length - 1] : null;
   const opt = (k, l) => `<label><input type="checkbox" data-pfh="${k}"${PF_HIDE[k] ? ' checked' : ''}> ${l}</label>`;
-  $('#pf').innerHTML = `<button class="back" data-back="#ilist">Back to instructors</button><div class="pfhead"><h2 class="pfn">${esc(p.name)}</h2>${p.cur.size || p.other.size ? CCLEG : ''}</div><div class="pfnow"><span class="mut">Teaching in ${esc(semAY(D.current.year, D.current.sem))}:</span> ${p.cur.size ? [...p.cur].sort(byNum).map(ccBtn).join(' ') : '<span class="mut">nothing</span>'}</div>
+  $('#pf').innerHTML = ccLegIn(`<button class="back" data-back="#ilist">Back to instructors</button><div class="pfhead"><h2 class="pfn">${esc(p.name)}</h2><!--ccleg--></div><div class="pfnow"><span class="mut">Teaching in ${esc(semAY(D.current.year, D.current.sem))}:</span> ${p.cur.size ? [...p.cur].sort(byNum).map(ccBtn).join(' ') : '<span class="mut">nothing</span>'}</div>
     ${p.other.size ? `<div class="pfnow"><span class="mut">Other offerings:</span> ${[...p.other.keys()].sort(byNum).map(ccBtn).join(' ')}</div>` : ''}
     <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
     ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${nStu(tot(all))}</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
     ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${known(code) ? ccBtn(code) : `<span class="cc">${esc(code)}</span>`}<b class="pfn">${esc(os[0].cname)}</b><span class="pfsub mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${nStu(tot(g))}</span></div>${bar(g)}
       ${os.map((o, i) => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs${i ? '' : ' first'}"><div class="meta"><b class="pfsem">${semAY(o.y, o.s)}</b><span class="chip">Slot ${esc(o.slot || '?')}</span>${o.div ? `<span class="chip" title="Division">Div ${esc(o.div)}</span>` : ''}<span class="pfsub mut">${nStu(tot(gg))}${co.length ? ` · co-taught with ${profLinks(co)}` : ''}</span></div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
-    <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`;
+    <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`);
 }
 $('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });
 
@@ -991,8 +992,16 @@ let OFF = new Map(), KEYS = new Map();
 const known = k => OFF.has(k) || !!RAW?.grades[k];
 const inLatest = k => !!RAW?.offers[LATEST]?.[k];
 // a course code as a link: in the accent colour when it runs in the latest semester, a quieter shade when it only ran in others
+// the legend for course links: one sample of each kind of link the html has, none when it has no links.
+// It shows the links themselves, so it reads as a key and not as checkboxes.
+const ccLeg = h => {
+  const now = /<button class="cc" /.test(h), past = /<button class="cc past"/.test(h);
+  return now || past ? `<span class="legend ccl">${now ? `<span class="cc">${CCLEG_NOW}</span>` : ''}${past ? '<span class="cc past">Other semesters</span>' : ''}</span>` : '';
+};
+// html with its <!--ccleg--> marker replaced by the legend for its links
+const ccLegIn = h => h.replace('<!--ccleg-->', ccLeg(h));
 const ccBtn = k => `<button class="cc${inLatest(k) ? '' : ' past'}" data-open="${esc(k)}" title="${inLatest(k) ? `Running in ${esc(semAY(...LATEST.split('-')))}` : 'Ran in other semesters'}">${esc(k)}</button>`;
-let CCLEG = '';
+let CCLEG_NOW = '';
 function load(data, src = 'mine') {
   RAW = data.version >= 2 ? data : fromV1(data); SRC = src; VIEWS.clear();
   RAW.sems = (RAW.sems || Object.keys(RAW.offers)).filter(v => RAW.offers[v]).sort((a, b) => b.split('-')[0] - a.split('-')[0] || b.split('-')[1] - a.split('-')[1]);
@@ -1012,8 +1021,7 @@ function load(data, src = 'mine') {
   OFF = new Map(); KEYS = new Map();
   for (const v of RAW.sems) for (const k of Object.keys(RAW.offers[v])) (OFF.get(k) || OFF.set(k, []).get(k)).push(v);
   for (const k of [...OFF.keys(), ...Object.keys(RAW.grades)]) if (!/ \(M\)$/.test(k)) KEYS.set(codeKey(k), k);
-  // the legend shows the two kinds of course link themselves, so it reads as a key and not as checkboxes
-  CCLEG = `<span class="legend ccl"><span class="cc">Running in ${esc(semAY(...LATEST.split('-')))}</span><span class="cc past">Other semesters</span></span>`;
+  CCLEG_NOW = `Running in ${esc(semAY(...LATEST.split('-')))}`;
   LB = view(LATEST).byCode;
   // plans saved before this may hold a course in its tutorial's slot (or in X for XE/XA/XB): move it to its main slot
   let moved = false;
@@ -1253,7 +1261,7 @@ function renderDetail() {
   $('#detail').innerHTML = `
   ${blk('Sections', `<div class="scroll"><table><tr><th>Div</th><th>Slot</th><th>Half</th><th>Instructor</th><th>Timings</th><th>Venue</th><th>Limit</th></tr>
   ${c.sections.map(s => `<tr><td>${esc(s.div || '–')}</td><td>${esc(s.slot || '–')}</td><td>${s.half ? HALF[s.half] : 'Full'}</td><td>${profLinks(s.ins)}</td><td>${s.times.map(esc).join('<br>')}</td><td>${esc(s.venue)}</td><td>${esc(s.limit)}</td></tr>`).join('')}</table></div>`)}
-  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>${/<button class="cc/.test(pre) ? CCLEG : ''}`, pre, false, 'short')}
+  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, (ccLeg(pre) ? `<div class="cclrow">${ccLeg(pre)}</div>` : '') + pre, false, 'short')}
   ${blk('Who can register', restr ? `<div class="scroll"><table><tr><th>Batch</th><th>Dept</th><th>Program</th><th>Rule</th></tr>${restr}</table></div>` : '<p class="none">No registration restrictions on ASC.</p>')}
   ${blk('Division definition', divDefs(c))}
   ${blk('Text references', textRefs(c), true)}

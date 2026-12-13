@@ -180,6 +180,9 @@ dialog.pop[open]{display:flex;flex-direction:column}
 .row .nm{display:block;overflow-wrap:anywhere}
 .row .ins{display:block;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
 .row .sl{white-space:normal}
+/* search hits from other semesters, below the semester's own, under a small grey header */
+.osep{padding:8px 12px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--mut) 6%,var(--card))}
+.row.oth{color:var(--mut)}.row.oth b{font-weight:600}
 /* instructor list, same height as the course list */
 #ilist{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
 .irow{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);min-height:49px;cursor:pointer;font-size:13px}
@@ -254,6 +257,8 @@ details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 
 .expr{line-height:1.9}
 .cc{display:inline-block;font-size:12px;line-height:1.5;border-radius:6px;padding:0 6px;background:var(--tint);white-space:nowrap}
 button.cc{border:1px solid var(--pink);min-height:0;color:var(--pink);font-weight:600}
+/* the mini popup beside a prerequisite code that names both a course and its (M) version */
+#pick{position:fixed;z-index:50;display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:13px;white-space:nowrap}#pick[hidden]{display:none}
 .op{font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--mut);margin:0 3px}
 .nolist{color:var(--mut);font-style:italic}
 .progs{color:var(--mut);font-size:12px;padding-top:2px}.progs summary{cursor:pointer;width:fit-content}
@@ -926,8 +931,8 @@ function renderProf() {
   const groups = new Map(); for (const o of vis) (groups.get(o.code) || groups.set(o.code, []).get(o.code)).push(o);
   const all = pool(vis), oldest = p.offs.length ? p.offs[p.offs.length - 1] : null;
   const opt = (k, l) => `<label><input type="checkbox" data-pfh="${k}"${PF_HIDE[k] ? ' checked' : ''}> ${l}</label>`;
-  $('#pf').innerHTML = ccLegIn(`<button class="back" data-back="#ilist">Back to instructors</button><div class="pfhead"><h2 class="pfn">${esc(p.name)}</h2><!--ccleg--></div><div class="pfnow"><span class="mut">Teaching in ${esc(semAY(D.current.year, D.current.sem))}:</span> ${p.cur.size ? [...p.cur].sort(byNum).map(ccBtn).join(' ') : '<span class="mut">nothing</span>'}</div>
-    ${p.other.size ? `<div class="pfnow"><span class="mut">Other offerings:</span> ${[...p.other.keys()].sort(byNum).map(ccBtn).join(' ')}</div>` : ''}
+  $('#pf').innerHTML = ccLegIn(`<button class="back" data-back="#ilist">Back to instructors</button><div class="pfhead"><h2 class="pfn">${esc(p.name)}</h2><!--ccleg--></div><div class="pfnow"><span class="mut">Teaching in ${esc(semAY(D.current.year, D.current.sem))}:</span> ${p.cur.size ? [...p.cur].sort(byNum).map(k => ccBtn(k)).join(' ') : '<span class="mut">nothing</span>'}</div>
+    ${p.other.size ? `<div class="pfnow"><span class="mut">Other offerings:</span> ${[...p.other.keys()].sort(byNum).map(k => ccBtn(k)).join(' ')}</div>` : ''}
     <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
     ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${nStu(tot(all))}</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
     ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${known(code) ? ccBtn(code) : `<span class="cc">${esc(code)}</span>`}<b class="pfn">${esc(os[0].cname)}</b><span class="pfsub mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${nStu(tot(g))}</span></div>${bar(g)}
@@ -989,7 +994,7 @@ function view(v) {
   VIEWS.set(v, out); return out;
 }
 // semesters each course ran in, newest first; course codes without spaces (as the prerequisite sheet writes them) -> code
-let OFF = new Map(), KEYS = new Map();
+let OFF = new Map(), KEYS = new Map(), MKEYS = new Map(), ALL = [];
 const known = k => OFF.has(k) || !!RAW?.grades[k];
 const inLatest = k => !!RAW?.offers[LATEST]?.[k];
 // a course code as a link: in the accent colour when it runs in the latest semester, a quieter shade when it only ran in others
@@ -1001,7 +1006,27 @@ const ccLeg = h => {
 };
 // html with its <!--ccleg--> marker replaced by the legend for its links
 const ccLegIn = h => h.replace('<!--ccleg-->', ccLeg(h));
-const ccBtn = k => `<button class="cc${inLatest(k) ? '' : ' past'}" data-open="${esc(k)}" title="${inLatest(k) ? `Running in ${esc(semAY(...LATEST.split('-')))}` : 'Ran in other semesters'}">${esc(k)}</button>`;
+const ccBtn = (k, label = k) => `<button class="cc${inLatest(k) ? '' : ' past'}" data-open="${esc(k)}" title="${label !== k ? `${esc(k)}: ` : ''}${inLatest(k) ? `Running in ${esc(semAY(...LATEST.split('-')))}` : 'Ran in other semesters'}">${esc(label)}</button>`;
+// a code the prerequisite sheet names when both it and its (M) version exist: a tap asks which to open
+const ccPick = (k, m) => `<button class="cc${inLatest(k) || inLatest(m) ? '' : ' past'}" data-pick="${esc(k)}" data-m="${esc(m)}" title="${esc(k)} or ${esc(m)}" aria-haspopup="dialog">${esc(k)}</button>`;
+// the mini popup beside it; a second tap on the same code, a tap elsewhere, Escape or scrolling closes it
+let PICK_FOR = null;
+function hidePick() { const p = $('#pick'); if (p) p.hidden = true; PICK_FOR = null; }
+function showPick(b) {
+  if (PICK_FOR === b) return hidePick();
+  let p = $('#pick'); if (!p) { p = document.createElement('div'); p.id = 'pick'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Choose a course'); document.body.append(p); }
+  p.innerHTML = `<span class="mut">Choose:</span> ${ccBtn(b.dataset.pick)} ${ccBtn(b.dataset.m)}`;
+  p.hidden = false; PICK_FOR = b;
+  const r = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  let x = r.right + 6, y = r.top + r.height / 2 - h / 2;
+  if (x + w > innerWidth - 8) x = r.left - 6 - w;
+  if (x < 8) { x = Math.max(8, Math.min(r.left, innerWidth - 8 - w)); y = r.bottom + 6; }
+  p.style.left = x + 'px'; p.style.top = Math.max(8, y) + 'px';
+  p.querySelector('button')?.focus();
+}
+addEventListener('scroll', e => { if (!e.target.closest?.('#pick')) hidePick(); }, true);
+addEventListener('resize', hidePick);
+addEventListener('keydown', e => { if (e.key === 'Escape' && PICK_FOR) { const b = PICK_FOR; hidePick(); b.focus(); } });
 let CCLEG_NOW = '';
 function load(data, src = 'mine') {
   RAW = data.version >= 2 ? data : fromV1(data); SRC = src; VIEWS.clear();
@@ -1022,6 +1047,18 @@ function load(data, src = 'mine') {
   OFF = new Map(); KEYS = new Map();
   for (const v of RAW.sems) for (const k of Object.keys(RAW.offers[v])) (OFF.get(k) || OFF.set(k, []).get(k)).push(v);
   for (const k of [...OFF.keys(), ...Object.keys(RAW.grades)]) if (!/ \(M\)$/.test(k)) KEYS.set(codeKey(k), k);
+  // the (M) versions, by their regular code without spaces: the prerequisite sheet names only the regular code
+  MKEYS = new Map();
+  for (const k of [...OFF.keys(), ...Object.keys(RAW.grades)]) if (/ \(M\)$/.test(k)) MKEYS.set(codeKey(baseOf(k)), k);
+  // every course with data in any semester, for the search box: its newest term, the instructors then, and every instructor it has had
+  ALL = [...new Set([...OFF.keys(), ...Object.keys(RAW.grades)])].map(k => {
+    const st = statOf(k), vs = OFF.get(k) || [], hs = (RAW.grades[k] || []).slice().sort((a, b) => b.y - a.y || b.s - a.s);
+    const insAt = v => (RAW.offers[v][k].sections || []).flatMap(x => x.ins || []);
+    const last = vs[0] ? vs[0].split('-').map(Number) : hs[0] ? [hs[0].y, hs[0].s] : null;
+    const now = cleanIns(vs[0] ? insAt(vs[0]) : (hs[0]?.sections || []).flatMap(x => x.ins || []));
+    const ever = cleanIns([...vs.flatMap(insAt), ...hs.flatMap(h => (h.sections || []).flatMap(x => x.ins || []))]);
+    return { code: k, name: st.name || '', dept: st.dept || '', type: st.type || '', credits: st.credits, last, ins: now, ever };
+  });
   CCLEG_NOW = `Running in ${esc(semAY(...LATEST.split('-')))}`;
   LB = view(LATEST).byCode;
   // plans saved before this may hold a course in its tutorial's slot (or in X for XE/XA/XB): move it to its main slot
@@ -1071,26 +1108,40 @@ function slotSum() {
 }
 function setSlots(vals) { document.querySelectorAll('#fSlot input').forEach(i => { i.checked = vals.includes(i.value); }); slotSum(); }
 // courses matching the search box and filters, sorted by code
+const qHit = (q, code, name, ins) => !q || code.toLowerCase().replace(/\s+/g, '').includes(q.replace(/\s+/g, '')) || name.toLowerCase().includes(q) || ins.some(i => i.toLowerCase().includes(q));
+const byCodeNum = (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true });
 function shown() {
-  const q = $('#q').value.trim().toLowerCase(), qs = q.replace(/\s+/g, '');
+  const q = $('#q').value.trim().toLowerCase();
   const fd = $('#fDept').value, fs = slotSel(), ft = $('#fType').value, fc = $('#fCat').value;
   return D.courses.filter(c => (!fd || c.dept === fd) && (!fs.length || [...slotsOf(c), ...extrasOf(c)].some(x => fs.includes(x))) && (!ft || c.type === ft) && (!fc || c.cat === fc) &&
-    (!q || c.code.toLowerCase().replace(/\s+/g, '').includes(qs) || c.name.toLowerCase().includes(q) || insOf(c).some(i => i.toLowerCase().includes(q))))
-    .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+    qHit(q, c.code, c.name, insOf(c))).sort(byCodeNum);
 }
+// with a search, the courses that match it from every other semester (department and type filters still apply; slot and category belong to a semester)
+function others() {
+  const q = $('#q').value.trim().toLowerCase(); if (!q) return [];
+  const fd = $('#fDept').value, ft = $('#fType').value, off = RAW.offers[VIEW_KEY] || {};
+  return ALL.filter(c => !off[c.code] && (!fd || c.dept === fd) && (!ft || c.type === ft) && qHit(q, c.code, c.name, c.ever)).sort(byCodeNum);
+}
+const OTH_MAX = 300;
 // short label for the course list's Category column: Advanced, STEM or HASMED
 const catShort = t => /hasmed/i.test(t) ? 'HASMED' : /stem/i.test(t) ? 'STEM' : /advanced/i.test(t) ? 'Advanced' : (t || '–').replace(/\.$/, '');
 function renderList() {
   if (!D) return;
-  const rows = shown();
-  $('#cnt').textContent = `${rows.length} course${rows.length === 1 ? '' : 's'}`;
+  const rows = shown(), more = others();
+  $('#cnt').textContent = `${rows.length} course${rows.length === 1 ? '' : 's'}${more.length ? ` + ${more.length} elsewhere` : ''}`;
+  // other semesters' hits open in the course popup, which lists the semesters each ran in
+  const oth = !more.length ? '' : `<div class="osep">Not in ${esc(semAY(...VIEW_KEY.split('-')))}</div>` + more.slice(0, OTH_MAX).map(c => `<div class="row oth" data-open="${esc(c.code)}" tabindex="0">
+    <span><b>${esc(c.code)}</b></span>
+    <span><span class="nm">${esc(c.name)}</span><span class="ins">${c.ins.length ? profLinks(c.ins) : '–'}</span></span>
+    <span title="${c.last ? `Last ran ${esc(semAY(...c.last))}` : ''}">${c.last ? esc(semName(...c.last)) : '–'}</span><span>${c.credits ?? '–'}</span><span></span></div>`).join('')
+    + (more.length > OTH_MAX ? `<div class="empty">${more.length - OTH_MAX} more. Narrow the search to see them.</div>` : '');
   const inWL = new Set(VIEW_KEY === LATEST ? WL.map(w => w.code) : []);
   const head = '<div class="rhead"><span>Code</span><span>Course · instructor</span><span>Category</span><span>Credits</span><span>Slot</span></div>';
   $('#list').innerHTML = head + (rows.length ? rows.map(c => `<div class="row${c.code === sel ? ' on' : ''}${isBl(c.code) ? ' bl' : ''}" data-c="${esc(c.code)}" tabindex="0">
     <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
     <span><span class="nm">${esc(c.name)}</span><span class="ins">${insOf(c).length ? profLinks(insOf(c)) : '–'}</span></span>
     <span title="${esc(c.cat || '')}">${esc(catShort(c.cat))}</span><span>${c.credits ?? '–'}</span>
-    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets: ${esc(extraTimes(c).join(', '))}">+${esc(s)}</span>`).join('')}</span></div>`).join('') : '<div class="empty">No courses match.</div>');
+    <span class="sl">${slotsOf(c).map(s => `<span class="chip">${esc(s)}</span>`).join('')}${extrasOf(c).map(s => `<span class="chip ex" title="Also meets: ${esc(extraTimes(c).join(', '))}">+${esc(s)}</span>`).join('')}</span></div>`).join('') : more.length ? '' : '<div class="empty">No courses match.</div>') + oth;
 }
 
 // ---- grading bars ----
@@ -1197,8 +1248,8 @@ const codeKey = s => s.toUpperCase().replace(/\s+/g, '');
 // course expression: codes become links for every course with data in any semester, coloured by whether it runs in the latest
 const exprHtml = x => `<span class="expr">${x.split(' ').map(t => {
   if (/^(AND|OR|\(|\))$/.test(t)) return `<span class="op">${t === 'AND' ? 'and' : t === 'OR' ? 'or' : t}</span>`;
-  const k = KEYS.get(t);
-  return k ? ccBtn(k) : `<span class="cc">${esc(t.replace(/^([A-Z]+)(\d{3,4})$/, '$1 $2'))}</span>`;
+  const k = KEYS.get(t), m = MKEYS.get(t);
+  return k && m ? ccPick(k, m) : k || m ? ccBtn(k || m, k || t.replace(/^([A-Z]+)(\d{3,4})$/, '$1 $2')) : `<span class="cc">${esc(t.replace(/^([A-Z]+)(\d{3,4})$/, '$1 $2'))}</span>`;
 }).join(' ')}</span>`;
 // programmes behind a fold, greyed: "All except …" when the set covers more than half
 const progFold = set => {
@@ -1544,6 +1595,9 @@ $('#theme').onchange = e => { setTheme(e.target.value); try { localStorage.setIt
 $('#hFwd').onclick = () => window.history.forward();
 navBtns();
 document.addEventListener('click', e => {
+  const pk = e.target.closest('[data-pick]'); if (pk) return showPick(pk);
+  if (e.target.closest('#pick') && !e.target.closest('[data-open]')) return;
+  hidePick();
   if (e.target.id === 'bPreAll') { PRE_ALL = !PRE_ALL; return renderDetail(); }
   const pp = e.target.closest('[data-pop]'); if (pp) return openPop(pp.dataset.pop);
   const bk = e.target.closest('[data-back]'); if (bk) return $(bk.dataset.back).scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1551,7 +1605,7 @@ document.addEventListener('click', e => {
   if (pf) return openProf(pf.dataset.prof, pf.matches('.irow'));
   const mv = e.target.closest('[data-mv]'); if (mv) return moveWL(mv.dataset.c, +mv.dataset.mv);
   const t = e.target.closest('.row[data-c], [data-rm], [data-lock], [data-open], #bAdd'); if (!t) return;
-  if (t.matches('.row')) { sel = t.dataset.c; renderDetail(); renderList(); remember(hashFor(sel)); if (narrow()) $('#chead').scrollIntoView({ behavior: 'smooth' }); }
+  if (t.matches('.row[data-c]')) { sel = t.dataset.c; renderDetail(); renderList(); remember(hashFor(sel)); if (narrow()) $('#chead').scrollIntoView({ behavior: 'smooth' }); }
   else if (t.id === 'bAdd') addWL(sel, $('#addSlot')?.value);
   else if (t.dataset.rm) { WL = WL.filter(w => w.code !== t.dataset.rm); saveWL(); renderPlan(); renderList(); renderDetail(); }
   else if (t.dataset.lock) { const w = WL.find(x => x.code === t.dataset.lock); w.locked = !w.locked; saveWL(); renderPlan(); }

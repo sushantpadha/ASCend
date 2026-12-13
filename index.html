@@ -12,20 +12,24 @@
 <meta name="claude:search" content="A course browser for IIT Bombay running courses, loaded from data each student syncs from the ASC portal with their own login. Filter by department, slot and type, see credits, sections, half-semester runs, registration rules, prerequisites from the prerequisite sheet filtered by the student's programme, and past grade distributions as coloured bars, and plan a semester on a slot-by-slot board with drag-and-drop, locked core courses and Excel import and export.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#e5484d;--gry:light-dark(#c9d2dd,#34465c)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#d9728c;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#c95a54;--gry:light-dark(#c9d2dd,#34465c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-/* themes: --sea is the top bar, --on-bar its text, --sky the bar's secondary text, --pink the accent.
+/* each theme's accent is a muted shade of its own hue (blue for Ocean, green for Forest and Mint, …), so a theme reads as one colour;
+   warning colours are muted too. Full-strength, contrasting accents were hard on the eyes as solid buttons and tags.
+   themes: --sea is the top bar, --on-bar its text, --sky the bar's secondary text, --pink the accent.
    Dark-bar themes are dark all the way down and light themes stay light, whatever the device's mode.
    With no saved choice the page starts on Ocean on a dark-mode device and Paper on a light-mode one (script in <head>). */
+/* grade bars: muted, warm colours from sage green through ochre to brick red, easier on the eyes than full-strength ones */
+:root{--b1:#8cbf88;--b2:#5a9468;--b3:#e6c068;--b4:#dd8f5b;--b5:#c8402a}
 :root{--on-bar:#fff;--hl:color-mix(in srgb,var(--pink) 10%,var(--card));--tint:color-mix(in srgb,var(--pink) 14%,var(--card))}
-:root[data-th=ocean]{color-scheme:dark;--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
-:root[data-th=plum]{color-scheme:dark;--sea:#3a1838;--sky:#ffc4a3;--pink:#f2683c;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
-:root[data-th=forest]{color-scheme:dark;--sea:#13382b;--sky:#b9e4a1;--pink:#e0663f;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
-:root[data-th=midnight]{color-scheme:dark;--sea:#0b0b0f;--sky:#b8b5ff;--pink:#8b7bff;--bg:#121216;--card:#1b1b21;--line:#2c2c35;--mut:#9b9aa8;--ink:#ececf1}
-:root[data-th=paper]{color-scheme:light;--sea:#ede6d8;--on-bar:#2c2822;--sky:#7a6a55;--pink:#c2410c;--bg:#faf8f3;--card:#fffdf9;--line:#e6dfd2;--mut:#776f63;--ink:#2c2822}
-:root[data-th=mint]{color-scheme:light;--sea:#d9f0e6;--on-bar:#0f3a2c;--sky:#2f7a5e;--pink:#0e9f75;--bg:#f5fbf8;--card:#fff;--line:#d6e9e0;--mut:#57756a;--ink:#0f2e24}
-:root[data-th=lilac]{color-scheme:light;--sea:#e9e3fb;--on-bar:#2e1f5e;--sky:#6b55b5;--pink:#7c3aed;--bg:#f9f8fe;--card:#fff;--line:#e3def4;--mut:#6b6585;--ink:#221a40}
-:root[data-th=peach]{color-scheme:light;--sea:#fde3d3;--on-bar:#5a2412;--sky:#a24a2a;--pink:#e5484d;--bg:#fffaf6;--card:#fff;--line:#f2e0d4;--mut:#80655a;--ink:#3a1a10}
+:root[data-th=ocean]{color-scheme:dark;--pink:#3f84c8;--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
+:root[data-th=plum]{color-scheme:dark;--sea:#3a1838;--sky:#e9bfe0;--pink:#a8619a;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
+:root[data-th=forest]{color-scheme:dark;--sea:#13382b;--sky:#b9e4a1;--pink:#4f9e6c;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
+:root[data-th=midnight]{color-scheme:dark;--sea:#0b0b0f;--sky:#b8b5ff;--pink:#7f7ac8;--bg:#121216;--card:#1b1b21;--line:#2c2c35;--mut:#9b9aa8;--ink:#ececf1}
+:root[data-th=paper]{color-scheme:light;--sea:#ede6d8;--on-bar:#2c2822;--sky:#7a6a55;--pink:#8a6a45;--bg:#faf8f3;--card:#fffdf9;--line:#e6dfd2;--mut:#776f63;--ink:#2c2822}
+:root[data-th=mint]{color-scheme:light;--sea:#d9f0e6;--on-bar:#0f3a2c;--sky:#2f7a5e;--pink:#3d9479;--bg:#f5fbf8;--card:#fff;--line:#d6e9e0;--mut:#57756a;--ink:#0f2e24}
+:root[data-th=lilac]{color-scheme:light;--sea:#e9e3fb;--on-bar:#2e1f5e;--sky:#6b55b5;--pink:#7a64c4;--bg:#f9f8fe;--card:#fff;--line:#e3def4;--mut:#6b6585;--ink:#221a40}
+:root[data-th=peach]{color-scheme:light;--sea:#fde3d3;--on-bar:#5a2412;--sky:#a24a2a;--pink:#c4714f;--bg:#fffaf6;--card:#fff;--line:#f2e0d4;--mut:#80655a;--ink:#3a1a10}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -68,7 +72,7 @@ header h1{font-weight:300;font-size:clamp(22px,4vw,30px);line-height:1.1;margin:
 .side{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;padding-bottom:6px}
 #status{color:var(--sky);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .fresh{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--on-bar);background:color-mix(in srgb,var(--on-bar) 12%,transparent);border-radius:999px;padding:2px 4px 2px 10px}
-.fresh.old{background:#b7791f;color:#fff}.fresh.stale{background:#c53030;color:#fff}
+.fresh.old{background:#b08440;color:#fff}.fresh.stale{background:#b5534d;color:#fff}
 .fresh button{min-height:0;padding:1px 10px;font-size:12px;border-radius:999px;background:var(--on-bar);color:var(--sea);border:0;font-weight:600}
 .bar{display:flex;flex-wrap:wrap;gap:6px}
 .bar button{background:transparent;border-color:color-mix(in srgb,var(--on-bar) 30%,transparent);color:var(--on-bar);min-height:30px;padding:3px 10px}
@@ -138,7 +142,7 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .irow:hover{background:var(--hl)}
 .irow .inm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow .imeta{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;text-align:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}
+button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;text-align:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 button.pl:hover{color:var(--pink)}
 .mini{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--gry)}
 .mini span{height:100%}
@@ -183,8 +187,8 @@ button.pl:hover{color:var(--pink)}
 .gs .meta{font-size:13px;display:flex;flex-wrap:wrap;gap:0 10px}
 details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 0 6px}
 .gbar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin-top:2px;background:var(--gry)}
-.gbar span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#0a2540}
-.gbar .r{color:#fff}
+.gbar>span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#1d1c1a}
+.gbar .r{color:#fff}.gbar i{font-style:normal}.gbar .pc{opacity:.6}   /* the percentage, lighter than the count */
 .gd{margin-top:2px;font-size:12px}.gd summary{cursor:pointer;color:var(--mut);width:fit-content}
 .gd table{font-size:12px;width:auto;margin:4px 0 2px}.gd th,.gd td{padding:2px 8px;text-align:right;white-space:nowrap}.gd th:first-child,.gd td:first-child{text-align:left}
 .gd th i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
@@ -231,7 +235,7 @@ button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--pink);tex
 .cell .sl i{font-style:normal;font-weight:400}
 .cell .cs{display:flex;flex-wrap:wrap;gap:2px}
 .tchip{font-size:11px;font-weight:600;line-height:1.5;border-radius:4px;padding:0 4px;background:var(--tint);white-space:nowrap}
-.tchip.lk{background:light-dark(#fde3ec,#4a1a2c)}
+.tchip.lk{background:color-mix(in srgb,var(--pink) 28%,var(--card))}
 .tchip.bad{background:var(--red);color:#fff}
 .tchip.hl{outline:2px solid var(--red)}
 .tchip.ex{background:none;border:1px dashed var(--mut);font-weight:500}.tchip.ex.bad{background:var(--red);border-color:var(--red);color:#fff}
@@ -261,7 +265,8 @@ dialog::backdrop{background:#0a254099}
 .pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
 /* a course box: code and name large on the first line, type, sections and students below; each section: semester in full, slot and division tags, students below */
 .pfch{row-gap:2px}.pfch .cc{font-size:14px;padding:1px 8px}.pfch .pfn{font-size:16px;line-height:1.3}.pfch .pfsub{flex-basis:100%;font-size:12px}
-.pfc .gs .meta{align-items:center;gap:2px 8px}.pfc .gs .meta .chip{margin:0}.pfsem{font-size:15px}.pfc .gs .pfsub{flex-basis:100%;font-size:12px}
+/* a section's grades, on instructor pages and in a course's Past grading: semester in full, slot and division tags, then students (and instructor) below */
+.gs .meta{align-items:center;gap:2px 8px}.gs .meta .chip{margin:0}.pfsem{font-size:15px}.gs .pfsub{flex-basis:100%;font-size:12px}
 /* a solid line between the course's pooled bar and its sections */
 .pfc .gs.first{margin-top:8px;padding-top:8px;border-top:1px solid var(--mut)}
 dialog h2{margin:0 0 6px;font-size:20px}
@@ -900,11 +905,11 @@ function renderList() {
 // ---- grading bars ----
 // grades ASC reports: AA AP AB BB BC CC CD DD FF FR, plus AU (audit) and II (incomplete), which go in Other
 const BUCKETS = [
-  { k: 'top', l: 'AA/AP', c: 'var(--g1)', g: ['AA', 'AP'] },
-  { k: 'ab', l: 'AB', c: 'var(--g2)', g: ['AB'] },
-  { k: 'bb', l: 'BB', c: 'var(--yel)', g: ['BB'] },
-  { k: 'bc', l: 'BC', c: 'var(--org)', g: ['BC'] },
-  { k: 'low', l: 'Below', c: 'var(--red)', g: ['CC', 'CD', 'DD', 'FF', 'FR', 'XX', 'DX'] },
+  { k: 'top', l: 'AA/AP', c: 'var(--b1)', g: ['AA', 'AP'] },
+  { k: 'ab', l: 'AB', c: 'var(--b2)', g: ['AB'] },
+  { k: 'bb', l: 'BB', c: 'var(--b3)', g: ['BB'] },
+  { k: 'bc', l: 'BC', c: 'var(--b4)', g: ['BC'] },
+  { k: 'low', l: 'Below', c: 'var(--b5)', g: ['CC', 'CD', 'DD', 'FF', 'FR', 'XX', 'DX'] },
 ];
 const KNOWN = new Set(BUCKETS.flatMap(b => b.g));
 const parts = g => {
@@ -915,13 +920,30 @@ const parts = g => {
 function gradeBar(g) {
   const tot = Object.values(g).reduce((a, b) => a + b, 0);
   const ps = parts(g);
+  // the label starts as "14 (12%)"; fitBars() drops it to "14", then to nothing, until it fits
   const seg = p => {
     const pc = p.n / tot * 100;
-    const label = pc >= 8 ? `${p.n} (${Math.round(pc)}%)` : pc >= 3 ? p.n : '';
-    return `<span class="${p.k === 'low' ? 'r' : ''}" style="width:${pc}%;background:${p.c}" title="${esc(p.l)}: ${p.n} (${pc.toFixed(1)}%)">${label}</span>`;
+    return `<span class="${p.k === 'low' ? 'r' : ''}" style="width:${pc}%;background:${p.c}" title="${esc(p.l)}: ${p.n} (${pc.toFixed(1)}%)" data-pc="${Math.round(pc)}" data-n="${p.n}"><i>${p.n} <span class="pc">(${Math.round(pc)}%)</span></i></span>`;
   };
   return { tot, html: `<div class="gbar">${ps.filter(p => p.n).map(seg).join('')}</div>${gradeTable(g, tot)}` };
 }
+// fit each grade bar segment's label: the fullest of "14 (12%)", "14" and nothing whose side margins are
+// at least the top and bottom margin. Bars are fitted whenever they get or change size: when drawn, when a fold
+// or tab with them opens, when the window resizes.
+function fitBar(bar) {
+  for (const s of bar.children) {
+    const t = s.firstElementChild, W = s.clientWidth; if (!t || !W) continue;
+    t.textContent = '';
+    for (const f of [`${s.dataset.n} <span class="pc">(${s.dataset.pc}%)</span>`, s.dataset.n]) {
+      t.innerHTML = f; const r = t.getBoundingClientRect();
+      if (r.width + (s.clientHeight - r.height) <= W + 0.5) break;
+      t.textContent = '';
+    }
+  }
+}
+const barRO = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => fitBar(e.target))) : null;
+if (barRO) new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches('.gbar') ? [n] : n.querySelectorAll('.gbar')).forEach(b => barRO.observe(b)); })
+  .observe(document.body, { childList: true, subtree: true });
 // under every grade bar: a fold with the count of each grade letter, in ASC's order, then any other letters
 const GORDER = ['AA', 'AP', 'AB', 'BB', 'BC', 'CC', 'CD', 'DD', 'FR', 'FF'];
 function gradeTable(g, tot) {
@@ -968,7 +990,10 @@ function history(c) {
   const one = h => h.sections.map(s => {
     const b = gradeBar(s.g);
     const prof = !s.ins.length ? '<span class="mut">prof unknown</span>' : sameProf(c, s) ? `<b>${profLinks(s.ins)}</b>` : `${profLinks(s.ins)} <span class="mut">(different prof)</span>`;
-    return `<div class="gs"><div class="meta"><b>${semName(h.y, h.s)}${s.div ? ' ' + esc(s.div) : ''}</b><span>Slot ${esc(s.slot || '?')}</span><span>Total ${b.tot}</span><span>${prof}</span></div>${b.html}</div>`;
+    // a combined section's div ends in "+ M": its own division, if any, then a tag for the minor (M) students pooled in
+    const dv = (s.div || '').replace(/\s*\+ M$/, '');
+    return `<div class="gs"><div class="meta"><b class="pfsem">${semAY(h.y, h.s)}</b><span class="chip">Slot ${esc(s.slot || '?')}</span>${dv ? `<span class="chip" title="Division">Div ${esc(dv)}</span>` : ''}${s.plusM ? '<span class="chip" title="Minor (M) students combined in">+ M</span>' : ''}`
+      + `<span class="pfsub"><span class="mut">${nStu(b.tot)}</span> · ${prof}</span></div>${b.html}</div>`;
   }).join('');
   const old = offs.slice(2);
   return offs.slice(0, 2).map(one).join('') + (old.length ? `<details class="older"><summary>Older (${old.length})</summary>${old.map(one).join('')}</details>` : '');

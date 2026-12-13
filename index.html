@@ -440,9 +440,15 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
   const say = (s, log = true) => { if (ui) ui.textContent = 'ASC sync: ' + s; if (log) console.log('ASC sync: ' + s); };
   const P = (t) => new DOMParser().parseFromString(t, 'text/html');
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  // r.text() always decodes as UTF-8, and ASC pages are mostly Windows-1252: their curly quotes, dashes and bullets came out as "�".
+  // Decode with the charset the server names; if it names none or the bytes are not valid in it, use Windows-1252.
+  const decode = (buf, type) => {
+    const cs = (/charset=["']?([\w-]+)/i.exec(type || '') || [])[1];
+    try { return new TextDecoder(cs || 'utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  };
   const get = async (u, tries = 3) => {
     for (let i = 0; i < tries; i++) {
-      try { const r = await fetch(u, { credentials: 'include' }); if (r.ok) return await r.text(); } catch (e) {}
+      try { const r = await fetch(u, { credentials: 'include' }); if (r.ok) return decode(await r.arrayBuffer(), r.headers.get('content-type')); } catch (e) {}
       await new Promise(r => setTimeout(r, 500 * (i + 1)));
     }
     return '';

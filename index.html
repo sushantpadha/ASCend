@@ -6,7 +6,7 @@
 <title>ASCend · IITB courses</title>
 <meta name="description" content="Browse IIT Bombay running courses with past grade distributions, prerequisites and instructor history, and plan a clash-free timetable. Data comes from your own ASC login and stays in your browser.">
 <meta name="theme-color" content="#0a2540">
-<script>try { document.documentElement.dataset.th = localStorage.getItem('iitb-theme') || 'ocean'; } catch (e) { document.documentElement.dataset.th = 'ocean'; }</script>
+<script>{ const dflt = () => matchMedia('(prefers-color-scheme: dark)').matches ? 'ocean' : 'paper'; try { document.documentElement.dataset.th = localStorage.getItem('iitb-theme') || dflt(); } catch (e) { document.documentElement.dataset.th = dflt(); } }</script>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a2540'/%3E%3Crect x='7' y='9' width='5' height='14' rx='1' fill='%2313d65a'/%3E%3Crect x='14' y='13' width='5' height='10' rx='1' fill='%23f2c230'/%3E%3Crect x='21' y='17' width='5' height='6' rx='1' fill='%23ff5c8a'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A course browser for IIT Bombay running courses, loaded from data each student syncs from the ASC portal with their own login. Filter by department, slot and type, see credits, sections, half-semester runs, registration rules, prerequisites from the prerequisite sheet filtered by the student's programme, and past grade distributions as coloured bars, and plan a semester on a slot-by-slot board with drag-and-drop, locked core courses and Excel import and export.">
@@ -15,11 +15,12 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#e5484d;--gry:light-dark(#c9d2dd,#34465c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* themes: --sea is the top bar, --on-bar its text, --sky the bar's secondary text, --pink the accent.
-   Dark-bar themes follow the device's light or dark mode below the bar; light themes stay light. */
+   Dark-bar themes are dark all the way down and light themes stay light, whatever the device's mode.
+   With no saved choice the page starts on Ocean on a dark-mode device and Paper on a light-mode one (script in <head>). */
 :root{--on-bar:#fff;--hl:color-mix(in srgb,var(--pink) 10%,var(--card));--tint:color-mix(in srgb,var(--pink) 14%,var(--card))}
-:root[data-th=ocean]{--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
-:root[data-th=plum]{--sea:#3a1838;--sky:#ffc4a3;--pink:#f2683c;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
-:root[data-th=forest]{--sea:#13382b;--sky:#b9e4a1;--pink:#e0663f;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
+:root[data-th=ocean]{color-scheme:dark;--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
+:root[data-th=plum]{color-scheme:dark;--sea:#3a1838;--sky:#ffc4a3;--pink:#f2683c;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
+:root[data-th=forest]{color-scheme:dark;--sea:#13382b;--sky:#b9e4a1;--pink:#e0663f;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
 :root[data-th=midnight]{color-scheme:dark;--sea:#0b0b0f;--sky:#b8b5ff;--pink:#8b7bff;--bg:#121216;--card:#1b1b21;--line:#2c2c35;--mut:#9b9aa8;--ink:#ececf1}
 :root[data-th=paper]{color-scheme:light;--sea:#ede6d8;--on-bar:#2c2822;--sky:#7a6a55;--pink:#c2410c;--bg:#faf8f3;--card:#fffdf9;--line:#e6dfd2;--mut:#776f63;--ink:#2c2822}
 :root[data-th=mint]{color-scheme:light;--sea:#d9f0e6;--on-bar:#0f3a2c;--sky:#2f7a5e;--pink:#0e9f75;--bg:#f5fbf8;--card:#fff;--line:#d6e9e0;--mut:#57756a;--ink:#0f2e24}
@@ -258,6 +259,11 @@ dialog::backdrop{background:#0a254099}
 .pfc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--bg)}
 .pfch{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px}
 .pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+/* a course box: code and name large on the first line, type, sections and students below; each section: semester in full, slot and division tags, students below */
+.pfch{row-gap:2px}.pfch .cc{font-size:14px;padding:1px 8px}.pfch .pfn{font-size:16px;line-height:1.3}.pfch .pfsub{flex-basis:100%;font-size:12px}
+.pfc .gs .meta{align-items:center;gap:2px 8px}.pfc .gs .meta .chip{margin:0}.pfsem{font-size:15px}.pfc .gs .pfsub{flex-basis:100%;font-size:12px}
+/* a solid line between the course's pooled bar and its sections */
+.pfc .gs.first{margin-top:8px;padding-top:8px;border-top:1px solid var(--mut)}
 dialog h2{margin:0 0 6px;font-size:20px}
 dialog ol{padding-left:20px;margin:6px 0}dialog li{margin:3px 0}
 dialog textarea{width:100%;min-height:110px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:inherit}
@@ -439,9 +445,15 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
   const say = (s, log = true) => { if (ui) ui.textContent = 'ASC sync: ' + s; if (log) console.log('ASC sync: ' + s); };
   const P = (t) => new DOMParser().parseFromString(t, 'text/html');
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  // r.text() always decodes as UTF-8, and ASC pages are mostly Windows-1252: their curly quotes, dashes and bullets came out as "�".
+  // Decode with the charset the server names; if it names none or the bytes are not valid in it, use Windows-1252.
+  const decode = (buf, type) => {
+    const cs = (/charset=["']?([\w-]+)/i.exec(type || '') || [])[1];
+    try { return new TextDecoder(cs || 'utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  };
   const get = async (u, tries = 3) => {
     for (let i = 0; i < tries; i++) {
-      try { const r = await fetch(u, { credentials: 'include' }); if (r.ok) return await r.text(); } catch (e) {}
+      try { const r = await fetch(u, { credentials: 'include' }); if (r.ok) return decode(await r.arrayBuffer(), r.headers.get('content-type')); } catch (e) {}
       await new Promise(r => setTimeout(r, 500 * (i + 1)));
     }
     return '';
@@ -488,7 +500,8 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
         times = (parts[1] ? P(parts[1].replace(/<br\s*\/?>/gi, '\n')).body.textContent : '').split('\n').map(s => s.trim()).filter(Boolean);
         if (slot === 'L') { const lm = times.join(' ').match(/-(L[0-9A-Z]+)-/); if (lm) slot = lm[1]; }
       }
-      const ins = c[C.ins] ? c[C.ins].innerHTML.split(/<br\s*\/?>/i).map(s => P(s).body.textContent.replace(/^\s*[A-Z]{0,2}\s*-\s*/, '').replace(/^[\s\-–]+/, '').trim()).filter(s => /[a-z]/i.test(s)) : [];
+      const ins = c[C.ins] ? c[C.ins].innerHTML.split(/<br\s*\/?>/i).map(s => P(s).body.textContent.replace(/^\s*[A-Z0-9]{1,3}\s*[\p{Pd}\u2212]\s*/u, '').replace(/^[\s\p{Pd}\u2212]+/u, '').replace(/\s+/g, ' ').trim()).filter(s => /[a-z]/i.test(s))
+        .filter((s, i, a) => a.findIndex(t => t.toLowerCase().replace(/[^a-z]/g, '') === s.toLowerCase().replace(/[^a-z]/g, '')) === i) : [];
       let restr = [];
       if (C.res >= 0 && c[C.res]) {
         restr = [...c[C.res].querySelectorAll('tr')].map(t => [...t.cells].map(txt)).filter(a => a.length >= 5 && a[0] && !/Course Code/i.test(a[0]))
@@ -655,6 +668,10 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yy = y => String(y).slice(-2);
 const semLong = (y, s) => s == 1 ? `Autumn ${y}` : s == 2 ? `Spring ${+y + 1}` : s == 3 ? `Summer ${+y + 1}` : `Winter ${y}`;
+// the semester in full with its academic year, such as "Autumn 26-27": "Spr 26" alone could mean spring of 2026 or of 2026-27
+// "1 student", "5 students"
+const nStu = n => `${n} student${n === 1 ? '' : 's'}`;
+const semAY = (y, s) => `${['', 'Autumn', 'Spring', 'Summer'][s] || 'Winter'} ${yy(y)}-${yy(+y + 1)}`;
 const semName = (y, s) => s == 1 ? `Aut ${yy(y)}` : s == 2 ? `Spr ${yy(+y + 1)}` : s == 3 ? `Sum ${yy(+y + 1)}` : `Win ${yy(y)}`;
 // the week, after the institute's slot pattern, with each slot drawn once: days run down in the order Mon, Thu, Tue, Fri, Wed,
 // the one order where every slot's days sit next to each other, so a slot spans its days instead of repeating.
@@ -726,7 +743,11 @@ const slotsOf = c => [...new Set(c.sections.filter(s => !s.extra).map(s => s.slo
 const extrasOf = c => [...new Set(c.sections.filter(s => s.extra).map(s => s.slot))];
 // the extra parts' blocks with their times, such as "12A Mon 17:05"
 const extraTimes = c => [...new Map(c.sections.filter(s => s.extra).flatMap(s => s.times.flatMap(t => parseT(t).map(iv => [tagOf(t) + iv.d, `${tagOf(t)} ${fmt(iv.d, iv.a)}`])))).values()];
-const insOf = c => [...new Set(c.sections.flatMap(s => s.ins))];
+// an instructor name as the ASC pages give it, minus a leading division tag or dash ("D3 - ", "- ", "– ") and extra spaces
+function cleanName(n) { return String(n).replace(/^\s*[A-Z0-9]{1,3}\s*[\p{Pd}\u2212]\s*/u, '').replace(/^[\s\p{Pd}\u2212]+/u, '').replace(/\s+/g, ' ').trim(); }
+// a list of instructor names, cleaned, with each instructor once (names compare as norm() does)
+function cleanIns(ns) { const seen = new Set(); return ns.map(cleanName).filter(n => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return k && !seen.has(k) && seen.add(k); }); }
+const insOf = c => cleanIns(c.sections.flatMap(s => s.ins));
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
 const cr = w => (byCode[w.code]?.credits ?? w.credits) || 0;
 // half semester: '1' first half, '2' second half, 'H' half but which one varies or is unknown, '' full semester
@@ -761,7 +782,7 @@ const profLinks = ns => ns.map(profLink).join(', ');
 const poolBar = g => {
   const tot = Object.values(g).reduce((a, b) => a + b, 0); if (!tot) return '<span class="mt">no grades</span>';
   const ps = parts(g).filter(p => p.n);
-  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${tot} students</div>`;
+  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${nStu(tot)}</div>`;
 };
 // instructor list: the search box (by name) and the department filter apply
 function renderProfs() {
@@ -796,9 +817,9 @@ function renderProf() {
   const opt = (k, l) => `<label><input type="checkbox" data-pfh="${k}"${PF_HIDE[k] ? ' checked' : ''}> ${l}</label>`;
   $('#pf').innerHTML = `<button class="back" data-back="#ilist">Back to instructors</button><h2 class="pfn">${esc(p.name)}</h2><div><span class="mut">Teaching now:</span> ${p.cur.size ? [...p.cur].sort().map(c => `<button class="cc" data-open="${esc(c)}">${esc(c)}</button>`).join(' ') : '<span class="mut">nothing this semester</span>'}</div>
     <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
-    ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${tot(all)} students</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
-    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b>${esc(os[0].cname)}</b><span class="mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${tot(g)} students</span></div>${bar(g)}
-      ${os.map(o => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs"><div class="meta"><b>${semName(o.y, o.s)}${o.div ? ' ' + esc(o.div) : ''}</b><span>Slot ${esc(o.slot || '?')}</span><span>Total ${tot(gg)}</span>${co.length ? `<span class="mut">co-taught with ${profLinks(co)}</span>` : ''}</div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
+    ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${nStu(tot(all))}</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
+    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b class="pfn">${esc(os[0].cname)}</b><span class="pfsub mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${nStu(tot(g))}</span></div>${bar(g)}
+      ${os.map((o, i) => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs${i ? '' : ' first'}"><div class="meta"><b class="pfsem">${semAY(o.y, o.s)}</b><span class="chip">Slot ${esc(o.slot || '?')}</span>${o.div ? `<span class="chip" title="Division">Div ${esc(o.div)}</span>` : ''}<span class="pfsub mut">${nStu(tot(gg))}${co.length ? ` · co-taught with ${profLinks(co)}` : ''}</span></div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
     <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`;
 }
 $('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });
@@ -818,6 +839,8 @@ let SRC = 'mine';
 function load(data, src = 'mine') {
   D = data; byCode = {}; SRC = src;
   PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
+  // syncs saved before names were cleaned may list one instructor twice, once as "- Name": clean them here
+  for (const c of [...D.courses, ...(D.pastCourses || [])]) for (const s of [...(c.sections || []), ...(c.history || []).flatMap(h => h.sections || [])]) if (s.ins) s.ins = cleanIns(s.ins);
   for (const c of D.courses) { fixExtras(c); byCode[c.code] = c; }
   // plans saved before this may hold a course in its tutorial's slot (or in X for XE/XA/XB): move it to its main slot
   let moved = false;

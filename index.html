@@ -6,7 +6,7 @@
 <title>ASCend · IITB courses</title>
 <meta name="description" content="Browse IIT Bombay running courses with past grade distributions, prerequisites and instructor history, and plan a clash-free timetable. Data comes from your own ASC login and stays in your browser.">
 <meta name="theme-color" content="#0a2540">
-<script>try { document.documentElement.dataset.th = localStorage.getItem('iitb-theme') || 'ocean'; } catch (e) { document.documentElement.dataset.th = 'ocean'; }</script>
+<script>{ const dflt = () => matchMedia('(prefers-color-scheme: dark)').matches ? 'ocean' : 'paper'; try { document.documentElement.dataset.th = localStorage.getItem('iitb-theme') || dflt(); } catch (e) { document.documentElement.dataset.th = dflt(); } }</script>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a2540'/%3E%3Crect x='7' y='9' width='5' height='14' rx='1' fill='%2313d65a'/%3E%3Crect x='14' y='13' width='5' height='10' rx='1' fill='%23f2c230'/%3E%3Crect x='21' y='17' width='5' height='6' rx='1' fill='%23ff5c8a'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A course browser for IIT Bombay running courses, loaded from data each student syncs from the ASC portal with their own login. Filter by department, slot and type, see credits, sections, half-semester runs, registration rules, prerequisites from the prerequisite sheet filtered by the student's programme, and past grade distributions as coloured bars, and plan a semester on a slot-by-slot board with drag-and-drop, locked core courses and Excel import and export.">
@@ -15,11 +15,12 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#e5484d;--gry:light-dark(#c9d2dd,#34465c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* themes: --sea is the top bar, --on-bar its text, --sky the bar's secondary text, --pink the accent.
-   Dark-bar themes follow the device's light or dark mode below the bar; light themes stay light. */
+   Dark-bar themes are dark all the way down and light themes stay light, whatever the device's mode.
+   With no saved choice the page starts on Ocean on a dark-mode device and Paper on a light-mode one (script in <head>). */
 :root{--on-bar:#fff;--hl:color-mix(in srgb,var(--pink) 10%,var(--card));--tint:color-mix(in srgb,var(--pink) 14%,var(--card))}
-:root[data-th=ocean]{--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
-:root[data-th=plum]{--sea:#3a1838;--sky:#ffc4a3;--pink:#f2683c;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
-:root[data-th=forest]{--sea:#13382b;--sky:#b9e4a1;--pink:#e0663f;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
+:root[data-th=ocean]{color-scheme:dark;--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
+:root[data-th=plum]{color-scheme:dark;--sea:#3a1838;--sky:#ffc4a3;--pink:#f2683c;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
+:root[data-th=forest]{color-scheme:dark;--sea:#13382b;--sky:#b9e4a1;--pink:#e0663f;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
 :root[data-th=midnight]{color-scheme:dark;--sea:#0b0b0f;--sky:#b8b5ff;--pink:#8b7bff;--bg:#121216;--card:#1b1b21;--line:#2c2c35;--mut:#9b9aa8;--ink:#ececf1}
 :root[data-th=paper]{color-scheme:light;--sea:#ede6d8;--on-bar:#2c2822;--sky:#7a6a55;--pink:#c2410c;--bg:#faf8f3;--card:#fffdf9;--line:#e6dfd2;--mut:#776f63;--ink:#2c2822}
 :root[data-th=mint]{color-scheme:light;--sea:#d9f0e6;--on-bar:#0f3a2c;--sky:#2f7a5e;--pink:#0e9f75;--bg:#f5fbf8;--card:#fff;--line:#d6e9e0;--mut:#57756a;--ink:#0f2e24}

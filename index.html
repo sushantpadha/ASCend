@@ -259,6 +259,9 @@ dialog::backdrop{background:#0a254099}
 .pfc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--bg)}
 .pfch{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px}
 .pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+/* a course box: code and name large on the first line, type, sections and students below; each section: semester in full, slot and division tags, students below */
+.pfch{row-gap:2px}.pfch .cc{font-size:14px;padding:1px 8px}.pfch .pfn{font-size:16px;line-height:1.3}.pfch .pfsub{flex-basis:100%;font-size:12px}
+.pfc .gs .meta{align-items:center;gap:2px 8px}.pfc .gs .meta .chip{margin:0}.pfsem{font-size:15px}.pfc .gs .pfsub{flex-basis:100%;font-size:12px}
 /* a solid line between the course's pooled bar and its sections */
 .pfc .gs.first{margin-top:8px;padding-top:8px;border-top:1px solid var(--mut)}
 dialog h2{margin:0 0 6px;font-size:20px}
@@ -665,6 +668,10 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yy = y => String(y).slice(-2);
 const semLong = (y, s) => s == 1 ? `Autumn ${y}` : s == 2 ? `Spring ${+y + 1}` : s == 3 ? `Summer ${+y + 1}` : `Winter ${y}`;
+// the semester in full with its academic year, such as "Autumn 26-27": "Spr 26" alone could mean spring of 2026 or of 2026-27
+// "1 student", "5 students"
+const nStu = n => `${n} student${n === 1 ? '' : 's'}`;
+const semAY = (y, s) => `${['', 'Autumn', 'Spring', 'Summer'][s] || 'Winter'} ${yy(y)}-${yy(+y + 1)}`;
 const semName = (y, s) => s == 1 ? `Aut ${yy(y)}` : s == 2 ? `Spr ${yy(+y + 1)}` : s == 3 ? `Sum ${yy(+y + 1)}` : `Win ${yy(y)}`;
 // the week, after the institute's slot pattern, with each slot drawn once: days run down in the order Mon, Thu, Tue, Fri, Wed,
 // the one order where every slot's days sit next to each other, so a slot spans its days instead of repeating.
@@ -775,7 +782,7 @@ const profLinks = ns => ns.map(profLink).join(', ');
 const poolBar = g => {
   const tot = Object.values(g).reduce((a, b) => a + b, 0); if (!tot) return '<span class="mt">no grades</span>';
   const ps = parts(g).filter(p => p.n);
-  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${tot} students</div>`;
+  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span style="width:${p.n / tot * 100}%;background:${p.c}"></span>`).join('')}</div><div class="mt">${nStu(tot)}</div>`;
 };
 // instructor list: the search box (by name) and the department filter apply
 function renderProfs() {
@@ -810,9 +817,9 @@ function renderProf() {
   const opt = (k, l) => `<label><input type="checkbox" data-pfh="${k}"${PF_HIDE[k] ? ' checked' : ''}> ${l}</label>`;
   $('#pf').innerHTML = `<button class="back" data-back="#ilist">Back to instructors</button><h2 class="pfn">${esc(p.name)}</h2><div><span class="mut">Teaching now:</span> ${p.cur.size ? [...p.cur].sort().map(c => `<button class="cc" data-open="${esc(c)}">${esc(c)}</button>`).join(' ') : '<span class="mut">nothing this semester</span>'}</div>
     <div class="pfopt">Hide: ${opt('co', 'co-taught sections')}${opt('lab', 'labs')}${opt('m', 'minor (M) versions')}${opt('oth', 'other grades (AU, II, PP…)')}</div>
-    ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${tot(all)} students</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
-    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b>${esc(os[0].cname)}</b><span class="mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${tot(g)} students</span></div>${bar(g)}
-      ${os.map((o, i) => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs${i ? '' : ' first'}"><div class="meta"><b>${semName(o.y, o.s)}${o.div ? ' ' + esc(o.div) : ''}</b><span>Slot ${esc(o.slot || '?')}</span><span>Total ${tot(gg)}</span>${co.length ? `<span class="mut">co-taught with ${profLinks(co)}</span>` : ''}</div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
+    ${p.offs.length ? '' : '<p class="none">No past grades found for this instructor.</p>'}<div class="pfc"><div class="pfch"><b>All courses pooled</b><span>${groups.size} course${groups.size === 1 ? '' : 's'} · ${vis.length} section${vis.length === 1 ? '' : 's'} · ${nStu(tot(all))}</span>${LEGEND}</div>${vis.length ? bar(all) : '<p class="none">No past grades shown.</p>'}</div>
+    ${[...groups].map(([code, os]) => { const g = pool(os); return `<div class="pfc"><div class="pfch">${byCode[code] ? `<button class="cc" data-open="${esc(code)}">${esc(code)}</button>` : `<span class="cc" title="Not running this semester">${esc(code)}</span>`}<b class="pfn">${esc(os[0].cname)}</b><span class="pfsub mut">${esc(os[0].type)} · ${os.length} section${os.length === 1 ? '' : 's'} · ${nStu(tot(g))}</span></div>${bar(g)}
+      ${os.map((o, i) => { const gg = gOf(o.g), co = o.ins.filter(n => norm(n) !== p.k); return `<div class="gs${i ? '' : ' first'}"><div class="meta"><b class="pfsem">${semAY(o.y, o.s)}</b><span class="chip">Slot ${esc(o.slot || '?')}</span>${o.div ? `<span class="chip" title="Division">Div ${esc(o.div)}</span>` : ''}<span class="pfsub mut">${nStu(tot(gg))}${co.length ? ` · co-taught with ${profLinks(co)}` : ''}</span></div>${bar(gg)}</div>`; }).join('')}</div>`; }).join('')}
     <p class="mut" style="font-size:12px">${D.pastCourses ? 'Covers every course with grades on ASC' : 'Covers past offerings of courses running this semester only (sync again for every course)'}${oldest ? `, back to ${semName(oldest.y, oldest.s)}` : ''}. Grades are per section, so a co-taught section counts in full for each of its instructors.</p>`;
 }
 $('#pf').addEventListener('change', e => { const k = e.target.dataset.pfh; if (k) { PF_HIDE[k] = e.target.checked; renderProf(); } });

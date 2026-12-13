@@ -138,7 +138,7 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .irow:hover{background:var(--hl)}
 .irow .inm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow .imeta{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;text-align:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}
+button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;text-align:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 button.pl:hover{color:var(--pink)}
 .mini{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--gry)}
 .mini span{height:100%}
@@ -183,8 +183,8 @@ button.pl:hover{color:var(--pink)}
 .gs .meta{font-size:13px;display:flex;flex-wrap:wrap;gap:0 10px}
 details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 0 6px}
 .gbar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin-top:2px;background:var(--gry)}
-.gbar span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#0a2540}
-.gbar .r{color:#fff}
+.gbar>span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#0a2540}
+.gbar .r{color:#fff}.gbar i{font-style:normal}
 .gd{margin-top:2px;font-size:12px}.gd summary{cursor:pointer;color:var(--mut);width:fit-content}
 .gd table{font-size:12px;width:auto;margin:4px 0 2px}.gd th,.gd td{padding:2px 8px;text-align:right;white-space:nowrap}.gd th:first-child,.gd td:first-child{text-align:left}
 .gd th i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
@@ -261,7 +261,8 @@ dialog::backdrop{background:#0a254099}
 .pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
 /* a course box: code and name large on the first line, type, sections and students below; each section: semester in full, slot and division tags, students below */
 .pfch{row-gap:2px}.pfch .cc{font-size:14px;padding:1px 8px}.pfch .pfn{font-size:16px;line-height:1.3}.pfch .pfsub{flex-basis:100%;font-size:12px}
-.pfc .gs .meta{align-items:center;gap:2px 8px}.pfc .gs .meta .chip{margin:0}.pfsem{font-size:15px}.pfc .gs .pfsub{flex-basis:100%;font-size:12px}
+/* a section's grades, on instructor pages and in a course's Past grading: semester in full, slot and division tags, then students (and instructor) below */
+.gs .meta{align-items:center;gap:2px 8px}.gs .meta .chip{margin:0}.pfsem{font-size:15px}.gs .pfsub{flex-basis:100%;font-size:12px}
 /* a solid line between the course's pooled bar and its sections */
 .pfc .gs.first{margin-top:8px;padding-top:8px;border-top:1px solid var(--mut)}
 dialog h2{margin:0 0 6px;font-size:20px}
@@ -915,13 +916,30 @@ const parts = g => {
 function gradeBar(g) {
   const tot = Object.values(g).reduce((a, b) => a + b, 0);
   const ps = parts(g);
+  // the label starts as "14 (12%)"; fitBars() drops it to "14", then to nothing, until it fits
   const seg = p => {
     const pc = p.n / tot * 100;
-    const label = pc >= 8 ? `${p.n} (${Math.round(pc)}%)` : pc >= 3 ? p.n : '';
-    return `<span class="${p.k === 'low' ? 'r' : ''}" style="width:${pc}%;background:${p.c}" title="${esc(p.l)}: ${p.n} (${pc.toFixed(1)}%)">${label}</span>`;
+    return `<span class="${p.k === 'low' ? 'r' : ''}" style="width:${pc}%;background:${p.c}" title="${esc(p.l)}: ${p.n} (${pc.toFixed(1)}%)" data-full="${p.n} (${Math.round(pc)}%)" data-n="${p.n}"><i>${p.n} (${Math.round(pc)}%)</i></span>`;
   };
   return { tot, html: `<div class="gbar">${ps.filter(p => p.n).map(seg).join('')}</div>${gradeTable(g, tot)}` };
 }
+// fit each grade bar segment's label: the fullest of "14 (12%)", "14" and nothing whose side margins are
+// at least the top and bottom margin. Bars are fitted whenever they get or change size: when drawn, when a fold
+// or tab with them opens, when the window resizes.
+function fitBar(bar) {
+  for (const s of bar.children) {
+    const t = s.firstElementChild, W = s.clientWidth; if (!t || !W) continue;
+    t.textContent = '';
+    for (const f of [s.dataset.full, s.dataset.n]) {
+      t.textContent = f; const r = t.getBoundingClientRect();
+      if (r.width + (s.clientHeight - r.height) <= W + 0.5) break;
+      t.textContent = '';
+    }
+  }
+}
+const barRO = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => fitBar(e.target))) : null;
+if (barRO) new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches('.gbar') ? [n] : n.querySelectorAll('.gbar')).forEach(b => barRO.observe(b)); })
+  .observe(document.body, { childList: true, subtree: true });
 // under every grade bar: a fold with the count of each grade letter, in ASC's order, then any other letters
 const GORDER = ['AA', 'AP', 'AB', 'BB', 'BC', 'CC', 'CD', 'DD', 'FR', 'FF'];
 function gradeTable(g, tot) {
@@ -968,7 +986,10 @@ function history(c) {
   const one = h => h.sections.map(s => {
     const b = gradeBar(s.g);
     const prof = !s.ins.length ? '<span class="mut">prof unknown</span>' : sameProf(c, s) ? `<b>${profLinks(s.ins)}</b>` : `${profLinks(s.ins)} <span class="mut">(different prof)</span>`;
-    return `<div class="gs"><div class="meta"><b>${semName(h.y, h.s)}${s.div ? ' ' + esc(s.div) : ''}</b><span>Slot ${esc(s.slot || '?')}</span><span>Total ${b.tot}</span><span>${prof}</span></div>${b.html}</div>`;
+    // a combined section's div ends in "+ M": its own division, if any, then a tag for the minor (M) students pooled in
+    const dv = (s.div || '').replace(/\s*\+ M$/, '');
+    return `<div class="gs"><div class="meta"><b class="pfsem">${semAY(h.y, h.s)}</b><span class="chip">Slot ${esc(s.slot || '?')}</span>${dv ? `<span class="chip" title="Division">Div ${esc(dv)}</span>` : ''}${s.plusM ? '<span class="chip" title="Minor (M) students combined in">+ M</span>' : ''}`
+      + `<span class="pfsub"><span class="mut">${nStu(b.tot)}</span> · ${prof}</span></div>${b.html}</div>`;
   }).join('');
   const old = offs.slice(2);
   return offs.slice(0, 2).map(one).join('') + (old.length ? `<details class="older"><summary>Older (${old.length})</summary>${old.map(one).join('')}</details>` : '');

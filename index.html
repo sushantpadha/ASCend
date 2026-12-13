@@ -489,7 +489,8 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
         times = (parts[1] ? P(parts[1].replace(/<br\s*\/?>/gi, '\n')).body.textContent : '').split('\n').map(s => s.trim()).filter(Boolean);
         if (slot === 'L') { const lm = times.join(' ').match(/-(L[0-9A-Z]+)-/); if (lm) slot = lm[1]; }
       }
-      const ins = c[C.ins] ? c[C.ins].innerHTML.split(/<br\s*\/?>/i).map(s => P(s).body.textContent.replace(/^\s*[A-Z]{0,2}\s*-\s*/, '').replace(/^[\s\-–]+/, '').trim()).filter(s => /[a-z]/i.test(s)) : [];
+      const ins = c[C.ins] ? c[C.ins].innerHTML.split(/<br\s*\/?>/i).map(s => P(s).body.textContent.replace(/^\s*[A-Z0-9]{1,3}\s*[\p{Pd}\u2212]\s*/u, '').replace(/^[\s\p{Pd}\u2212]+/u, '').replace(/\s+/g, ' ').trim()).filter(s => /[a-z]/i.test(s))
+        .filter((s, i, a) => a.findIndex(t => t.toLowerCase().replace(/[^a-z]/g, '') === s.toLowerCase().replace(/[^a-z]/g, '')) === i) : [];
       let restr = [];
       if (C.res >= 0 && c[C.res]) {
         restr = [...c[C.res].querySelectorAll('tr')].map(t => [...t.cells].map(txt)).filter(a => a.length >= 5 && a[0] && !/Course Code/i.test(a[0]))
@@ -727,7 +728,11 @@ const slotsOf = c => [...new Set(c.sections.filter(s => !s.extra).map(s => s.slo
 const extrasOf = c => [...new Set(c.sections.filter(s => s.extra).map(s => s.slot))];
 // the extra parts' blocks with their times, such as "12A Mon 17:05"
 const extraTimes = c => [...new Map(c.sections.filter(s => s.extra).flatMap(s => s.times.flatMap(t => parseT(t).map(iv => [tagOf(t) + iv.d, `${tagOf(t)} ${fmt(iv.d, iv.a)}`])))).values()];
-const insOf = c => [...new Set(c.sections.flatMap(s => s.ins))];
+// an instructor name as the ASC pages give it, minus a leading division tag or dash ("D3 - ", "- ", "– ") and extra spaces
+function cleanName(n) { return String(n).replace(/^\s*[A-Z0-9]{1,3}\s*[\p{Pd}\u2212]\s*/u, '').replace(/^[\s\p{Pd}\u2212]+/u, '').replace(/\s+/g, ' ').trim(); }
+// a list of instructor names, cleaned, with each instructor once (names compare as norm() does)
+function cleanIns(ns) { const seen = new Set(); return ns.map(cleanName).filter(n => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return k && !seen.has(k) && seen.add(k); }); }
+const insOf = c => cleanIns(c.sections.flatMap(s => s.ins));
 const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
 const cr = w => (byCode[w.code]?.credits ?? w.credits) || 0;
 // half semester: '1' first half, '2' second half, 'H' half but which one varies or is unknown, '' full semester
@@ -819,6 +824,8 @@ let SRC = 'mine';
 function load(data, src = 'mine') {
   D = data; byCode = {}; SRC = src;
   PRE = D.prereq ? { ...D.prereq, src: `ASC prerequisite page, synced ${new Date(D.prereq.fetchedAt).toLocaleDateString()}` } : PRE_BUILTIN;
+  // syncs saved before names were cleaned may list one instructor twice, once as "- Name": clean them here
+  for (const c of [...D.courses, ...(D.pastCourses || [])]) for (const s of [...(c.sections || []), ...(c.history || []).flatMap(h => h.sections || [])]) if (s.ins) s.ins = cleanIns(s.ins);
   for (const c of D.courses) { fixExtras(c); byCode[c.code] = c; }
   // plans saved before this may hold a course in its tutorial's slot (or in X for XE/XA/XB): move it to its main slot
   let moved = false;

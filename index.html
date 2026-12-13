@@ -107,6 +107,18 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .irow.on{background:var(--hl)}
 .back{display:none}
 .filters{display:grid;gap:6px;margin:0}
+/* semester and course count, styled like the theme pill in the header */
+#semBox{justify-self:start;display:flex;flex-wrap:wrap;gap:8px}
+#semBox[hidden]{display:none}
+#semBox .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:16px;background:color-mix(in srgb,var(--pink) 16%,transparent);color:var(--ink);font-size:13px;font-weight:600}
+#semBox svg{width:18px;height:18px;fill:var(--pink)}
+/* contributors footer */
+.contrib{max-width:1240px;margin:8px auto 0;padding:0 12px 20px;color:var(--mut);font-size:13px}
+.contrib hr{border:0;border-top:1px solid var(--line);margin:0 0 12px}
+.contrib .who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.contrib a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+.contrib a:hover{text-decoration:underline}
+.contrib img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
 .fsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .filters input,.filters select{width:100%}
 /* slot multiselect: a select-like box that opens a panel of slot chips */
@@ -323,7 +335,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 <body>
 <header>
   <div class="hrow">
-  <div class="ttl"><h1>IITB running courses</h1><div id="sem"></div></div>
+  <div class="ttl"><h1>ASCend</h1><div id="sem">Refreshes ASC 37 times so you don't have to :)</div></div>
   <div class="tools">
     <label class="thm" title="Colour theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2a9 9 0 1 0 9.7 11.6A7.5 7.5 0 0 1 12.3 2z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4-2.8 2.8z"/></svg><span id="thmName">Ocean</span><select id="theme" aria-label="Colour theme"><optgroup label="Dark bar"><option value="ocean">Ocean</option><option value="plum">Plum</option><option value="forest">Forest</option><option value="midnight">Midnight</option></optgroup><optgroup label="Light"><option value="paper">Paper</option><option value="mint">Mint</option><option value="lilac">Lilac</option><option value="peach">Peach</option></optgroup></select></label>
     <button id="hBack" title="Back to the previous course or instructor (Alt+Left)" aria-label="Back" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg></button><button id="hFwd" title="Forward (Alt+Right)" aria-label="Forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h12.17l-5.59-5.59L12 4l8 8-8 8-1.41-1.41L16.17 13H4z"/></svg></button>
@@ -350,6 +362,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
 <main>
 <section id="vCourses">
   <div class="filters">
+    <div id="semBox" hidden><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zM5 9v10h14V9z"/></svg><span id="semTxt"></span></span><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4a2 2 0 0 1 2-2h13v16H6a1 1 0 0 0 0 2h13v2H6a3 3 0 0 1-3-3V4zm4 2v2h8V6z"/></svg><span id="cntTxt"></span></span></div>
     <input id="q" type="search" placeholder="Search code, name or instructor" aria-label="Search">
     <div class="fsel">
       <select id="fDept" aria-label="Department"><option value="">All departments</option></select>
@@ -404,6 +417,7 @@ dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;p
   <p class="mut" style="font-size:12px">The week shows each slot's top picks; tap a slot to jump to its cards, or to browse its courses when it's empty. Drag cards, or use the arrows, to reorder within a slot. Locked (core) courses stay on top. Top picks counts the first course in each slot, plus a second if both are half-sem in opposite halves; the rest are backups. A red border means two top picks clash, or a locked course is pushed out. Hover a card to outline what it clashes with. Saved in this browser only, so export to keep a copy.</p>
 </section>
 </main>
+<footer class="contrib"><hr><div class="who"><span>Contributors</span><a href="https://github.com/sushantpadha" target="_blank" rel="noopener"><img src="https://github.com/sushantpadha.png?size=44" alt="" loading="lazy">sushantpadha</a><a href="https://github.com/visharads" target="_blank" rel="noopener"><img src="https://github.com/visharads.png?size=44" alt="" loading="lazy">visharads</a><a href="https://github.com/claude" target="_blank" rel="noopener"><img src="https://github.com/claude.png?size=44" alt="" loading="lazy">claude</a></div></footer>
 
 <dialog id="dSync">
   <h2>Sync from ASC</h2>
@@ -835,7 +849,7 @@ function showFresh() {
   if (!D) return;
   const t = new Date(D.syncedAt).getTime(), days = (Date.now() - t) / 864e5;
   $('#status').innerHTML = `<span class="fresh${days > 14 ? ' stale' : days > 3 ? ' old' : ''}" title="${esc(new Date(t).toLocaleString())}">Synced ${ago(t)}${SRC === 'shipped' ? ' (shared copy)' : ''} <button id="bResync">Resync</button></span>`;
-  $('#sem').textContent = `${semLong(D.current.year, D.current.sem)} · ${D.courses.length} courses`;
+  $('#semTxt').textContent = semAY(D.current.year, D.current.sem); $('#cntTxt').textContent = `${D.courses.length} courses`; $('#semBox').hidden = false;
 }
 setInterval(showFresh, 6e4);
 $('#status').addEventListener('click', e => { if (e.target.id === 'bResync') $('#dSync').showModal(); });

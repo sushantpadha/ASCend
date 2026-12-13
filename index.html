@@ -143,7 +143,7 @@ dialog.pop[open]{display:flex;flex-direction:column}
 .pop .x{position:absolute;top:12px;right:16px;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;z-index:2}
 .pop .x svg{width:18px;height:18px;fill:currentColor;display:block}
 .pop #popBody>.mut:first-child,.pop h2{padding-right:44px}.pop h2{font-size:22px;margin:2px 0}.pop .blk{margin-top:12px}.pop h3{font-size:15px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-#popBody:focus{outline:none}.popoff{margin:6px 0;line-height:1.9}.popupd{text-align:right}
+#popBody:focus{outline:none}.popoff{margin:6px 0;line-height:1.9}.popupd{text-align:right;margin-top:8px}
 /* contributors footer */
 .contrib{max-width:1240px;margin:8px auto 0;padding:0 12px 20px;color:var(--mut);font-size:13px}
 .contrib hr{border:0;border-top:1px solid var(--line);margin:0 0 12px}
@@ -1286,10 +1286,10 @@ function openPop(k) {
   $('#popBody').innerHTML = `<div class="mut">${esc(c.dept)}${c.deptName ? ` · ${esc(c.deptName)}` : ''}</div><h2>${esc(k)}</h2><div style="font-size:16px">${esc(c.name)}</div>
     <div class="kv"><div><small>Credits</small>${esc(c.credits ?? '–')}</div><div><small>${ltpLabel(c)}</small>${esc(c.ltp || '–')}</div><div><small>Type</small>${esc(c.type || '–')}</div><div><small>Runs</small>${c.half ? 'Half sem' : 'Full sem'}</div></div>
     <div class="popoff"><span class="mut">Offerings:</span> ${offs.length ? offs.map(v => `<button class="cc${v === LATEST ? '' : ' past'}" data-open="${esc(k)}" data-sem="${v}">${esc(semAY(...v.split('-')))}</button>`).join(' ') : '<span class="mut">none synced. This file has only this semester\'s courses; sync again for past semesters.</span>'}</div>
-    ${updLine(c) ? `<div class="popupd">${updLine(c)}</div>` : ''}
     <section class="blk"><h3>${inLatest(k) ? 'Past grading' : 'Grading'} ${offerings(c).length ? LEGEND : ''}</h3>${history(c)}</section>
     <section class="blk"><h3>Text references</h3>${textRefs(c)}</section>
-    <section class="blk"><h3>Description</h3>${c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>'}</section>`;
+    <section class="blk"><h3>Description</h3>${c.desc ? `<p>${esc(c.desc)}</p>` : '<p class="none">No description on ASC.</p>'}</section>
+    ${updLine(c) ? `<div class="popupd">${updLine(c)}</div>` : ''}`;
   const d = $('#dPop'); if (!d.open) d.showModal(); $('#popBody').scrollTop = 0;
 }
 $('#bPopX').onclick = () => $('#dPop').close();

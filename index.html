@@ -123,7 +123,8 @@ button.cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color
 .ccl .cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color:color-mix(in srgb,var(--pink) 45%,var(--mut));background:color-mix(in srgb,var(--pink) 5%,var(--card));font-weight:500}
 .pfnow{margin:4px 0;line-height:1.9}
 /* the course-link legend sits at the top right: beside the instructor's name, or at the end of a section title */
-.cclrow{display:flex;justify-content:flex-end;margin:-2px 0 6px}
+/* "1 entry found. 1 entry listed." with the course-link legend level with it on the right */
+.cntrow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:-2px 0 8px}.cntrow .cnts{margin:0}
 .pfhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}.ccl{margin-left:auto}
 /* the course header's last line: timetable buttons */
 .hfoot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin:12px 0 2px}#chead .hfoot .add{margin:0}
@@ -1225,7 +1226,7 @@ function prereqs(c) {
       <div class="prow"><span class="k">Department</span><div><span class="chip">${esc(r.d)}</span></div></div>
       <div class="prow"><span class="k">Programmes</span><div>${progFold(new Set(progsOf(r)))}</div></div></div>`;
   };
-  return asc + `<p class="cnts mut">${n(rules.length, 'entr')} found. ${n(use.length, 'entr')} listed.</p>` + (use.length ? use.map(one).join('') : '<p class="mut">No rule for your programme.</p>') +
+  return asc + `<div class="cntrow"><p class="cnts mut">${n(rules.length, 'entr')} found. ${n(use.length, 'entr')} listed.</p><!--ccleg--></div>` + (use.length ? use.map(one).join('') : '<p class="mut">No rule for your programme.</p>') +
     (hid ? `<p class="mut" style="font-size:13px">${hid} rule${hid === 1 ? '' : 's'} for other programmes ${PRE_ALL ? 'shown faded' : 'hidden'}. <button class="lnk" id="bPreAll">${PRE_ALL ? 'Hide' : 'Show'}</button></p>` : '');
 }
 
@@ -1261,7 +1262,7 @@ function renderDetail() {
   $('#detail').innerHTML = `
   ${blk('Sections', `<div class="scroll"><table><tr><th>Div</th><th>Slot</th><th>Half</th><th>Instructor</th><th>Timings</th><th>Venue</th><th>Limit</th></tr>
   ${c.sections.map(s => `<tr><td>${esc(s.div || '–')}</td><td>${esc(s.slot || '–')}</td><td>${s.half ? HALF[s.half] : 'Full'}</td><td>${profLinks(s.ins)}</td><td>${s.times.map(esc).join('<br>')}</td><td>${esc(s.venue)}</td><td>${esc(s.limit)}</td></tr>`).join('')}</table></div>`)}
-  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, (ccLeg(pre) ? `<div class="cclrow">${ccLeg(pre)}</div>` : '') + pre, false, 'short')}
+  ${blk(`Fetched from Prerequisites <span class="legend">${esc(PRE.src)}</span>`, ccLegIn(pre), false, 'short')}
   ${blk('Who can register', restr ? `<div class="scroll"><table><tr><th>Batch</th><th>Dept</th><th>Program</th><th>Rule</th></tr>${restr}</table></div>` : '<p class="none">No registration restrictions on ASC.</p>')}
   ${blk('Division definition', divDefs(c))}
   ${blk('Text references', textRefs(c), true)}

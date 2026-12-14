@@ -1136,7 +1136,7 @@ function renderList() {
     <span title="${c.last ? `Last ran ${esc(semAY(...c.last))}` : ''}">${c.last ? esc(semName(...c.last)) : '–'}</span><span>${c.credits ?? '–'}</span><span></span></div>`).join('')
     + (more.length > OTH_MAX ? `<div class="empty">${more.length - OTH_MAX} more. Narrow the search to see them.</div>` : '');
   const inWL = new Set(VIEW_KEY === LATEST ? WL.map(w => w.code) : []);
-  const head = '<div class="rhead"><span>Code</span><span>Course · instructor</span><span>Category</span><span>Credits</span><span>Slot</span></div>';
+  const head = '<div class="rhead"><span>Code</span><span>Course · Instructor</span><span>Category</span><span>Credits</span><span>Slot</span></div>';
   $('#list').innerHTML = head + (rows.length ? rows.map(c => `<div class="row${c.code === sel ? ' on' : ''}${isBl(c.code) ? ' bl' : ''}" data-c="${esc(c.code)}" tabindex="0">
     <span><b>${esc(c.code)}</b>${inWL.has(c.code) ? '<br><span class="chip in">in plan</span>' : ''}</span>
     <span><span class="nm">${esc(c.name)}</span><span class="ins">${insOf(c).length ? profLinks(insOf(c)) : '–'}</span></span>

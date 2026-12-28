@@ -919,7 +919,7 @@ const profLinks = ns => ns.map(profLink).join(', ');
 const poolBar = g => {
   const tot = Object.values(g).reduce((a, b) => a + b, 0); if (!tot) return '<span class="mt">no grades</span>';
   const ps = parts(g).filter(p => p.n);
-  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span class="k-${p.k}" style="width:${p.n / tot * 100}%;background:${p.c}">${p.n / tot > (p.k === 'oth' ? .45 : .19) ? `<i class="gp">${esc(p.p)}</i>` : ''}</span>`).join('')}</div><div class="mt">${nStu(tot)}</div>`;
+  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span class="k-${p.k}" style="width:${p.n / tot * 100}%;background:${p.c}">${p.n / tot > ({ 1: .13, 2: .19 }[p.p.length] || .45) ? `<i class="gp">${esc(p.p)}</i>` : ''}</span>`).join('')}</div><div class="mt">${nStu(tot)}</div>`;
 };
 // instructor list: the search box (by name) and the department filter apply
 function renderProfs() {

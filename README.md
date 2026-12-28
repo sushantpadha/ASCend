@@ -12,6 +12,7 @@ A viewer for IITB's running courses: course details, past grading stats, prerequ
 - Instructors tab: everything a prof has taught and how they graded.
 - Week timetable: add courses by slot, order backups, lock picks, see clashes in red.
 - Tutorials and labs listed as separate sections (12A, XE, L5) stay with the lecture slot and count in clashes.
+- Colour-blind mode (the eye button in the header): grades as points (10, 9, 8, 7, <7) with the counts written out, in colours that hold up for every type of colour blindness.
 - Blacklist courses you can't take for credit.
 - Export or import the plan as Excel; Ask Claude copies the filtered list as a prompt.
 

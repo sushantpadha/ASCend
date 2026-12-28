@@ -65,7 +65,7 @@ header h1{font-weight:300;font-size:clamp(22px,4vw,30px);line-height:1.1;margin:
 .tools button{flex:none;width:var(--hb);padding:0;display:grid;place-items:center}
 .tools button:hover:not(:disabled),.thm:hover{background:color-mix(in srgb,var(--on-bar) 26%,transparent)}
 .tools button:disabled{opacity:.35;cursor:default}
-.tools button[aria-pressed=true]{background:var(--on-bar);color:var(--sea)}
+.tools button[aria-pressed=true]:not(:disabled){background:var(--on-bar);color:var(--sea)}
 .tools svg{width:18px;height:18px;fill:currentColor}
 .thm{position:relative;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 8px;font-size:13px;font-weight:600;cursor:pointer}
 .thm svg{width:20px;height:20px;fill:var(--pink)}
@@ -245,8 +245,9 @@ details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 
 .gbar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin-top:2px;background:var(--gry)}
 .gbar>span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#1d1c1a}
 .gbar .r{color:#fff}.gbar i{font-style:normal}.gbar .pc{opacity:.6}   /* the percentage, lighter than the count */
-/* colour-blind mode: a gap between segments, an edge so pale ones show on light cards, and label colours for the blue to yellow steps */
-[data-cb] :is(.gbar,.mini)>span{color:#1d1c1a;overflow:hidden;box-shadow:inset 0 0 0 1px #0003}
+/* colour-blind mode: a gap between segments, an edge so pale ones show on light cards and dark ones on dark cards, and label colours for the blue to yellow steps */
+[data-cb] :is(.gbar,.mini)>span{color:#1d1c1a;overflow:hidden;box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
+[data-cb] :is(.legend,.gd th) i{box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
 [data-cb] :is(.gbar,.mini)>span+span{border-left:2px solid var(--card)}
 [data-cb] :is(.gbar,.mini)>:is(.k-top,.k-ab){color:#fff}
 [data-cb] .gnum{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:3px;font-size:13px;font-variant-numeric:tabular-nums}

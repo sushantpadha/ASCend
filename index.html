@@ -23,8 +23,9 @@
 :root{--b1:#8cbf88;--b2:#5a9468;--b3:#e6c068;--b4:#dd8f5b;--b5:#c8402a;--b0:var(--gry)}
 /* colour-blind mode, on top of any theme: dark blue (10) to pale yellow (<7). Every step is lighter than the last, so the order
    survives red-green and blue-yellow colour blindness and plain greyscale. Other is striped, since a grey would pass for a step.
+   The numbers in the bars keep a contrast of at least 7:1.
    It also shows grade points for letters (.gp for .gl) and a line of numbers under each bar (.gnum). */
-:root[data-cb]{--b1:#1d3b80;--b2:#3a6fb0;--b3:#6a9fd4;--b4:#e8b64a;--b5:#fbeaa6;--b0:repeating-linear-gradient(135deg,#c3c7cd 0 3px,#8d939c 3px 6px)}
+:root[data-cb]{--b1:#0d1f4f;--b2:#28589a;--b3:#6ea3d8;--b4:#f2c14e;--b5:#fff3bf;--b0:repeating-linear-gradient(135deg,#c3c7cd 0 3px,#a3a8b0 3px 6px)}
 .gp,.gnum,.gpr{display:none}
 [data-cb] .gl{display:none}[data-cb] .gp{display:inline}[data-cb] .gpr{display:table-row}
 :root{--on-bar:#fff;--hl:color-mix(in srgb,var(--pink) 10%,var(--card));--tint:color-mix(in srgb,var(--pink) 14%,var(--card))}
@@ -201,8 +202,8 @@ button.pl:hover{color:var(--pink)}
 .mini{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--gry)}
 .mini span{height:100%}
 .mt{font-size:11px;color:var(--mut);margin-top:2px}
-[data-cb] .mini{height:15px}[data-cb] .mini span{height:auto}
-.mini .gp{font:600 10px/15px "Hanken Grotesk",system-ui,sans-serif;width:100%;text-align:center}[data-cb] .mini .gp{display:block}
+[data-cb] .mini{height:18px}[data-cb] .mini span{height:auto}
+.mini .gp{font:700 12px/18px "Hanken Grotesk",system-ui,sans-serif;width:100%;text-align:center}[data-cb] .mini .gp{display:block}
 .chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;background:var(--tint);margin-right:4px;white-space:nowrap}
 .chip.in{background:var(--pink);color:#fff}
 .bl b,.bl .nm,h2.bl{text-decoration:line-through}.bl{opacity:.55}
@@ -246,7 +247,8 @@ details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 
 .gbar>span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#1d1c1a}
 .gbar .r{color:#fff}.gbar i{font-style:normal}.gbar .pc{opacity:.6}   /* the percentage, lighter than the count */
 /* colour-blind mode: a gap between segments, an edge so pale ones show on light cards and dark ones on dark cards, and label colours for the blue to yellow steps */
-[data-cb] :is(.gbar,.mini)>span{color:#1d1c1a;overflow:hidden;box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
+[data-cb] .gbar{height:28px}[data-cb] .gbar>span{font-size:16px;font-weight:700}
+[data-cb] :is(.gbar,.mini)>span{color:#000;overflow:hidden;box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
 [data-cb] :is(.legend,.gd th) i{box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
 [data-cb] :is(.gbar,.mini)>span+span{border-left:2px solid var(--card)}
 [data-cb] :is(.gbar,.mini)>:is(.k-top,.k-ab){color:#fff}
@@ -917,7 +919,7 @@ const profLinks = ns => ns.map(profLink).join(', ');
 const poolBar = g => {
   const tot = Object.values(g).reduce((a, b) => a + b, 0); if (!tot) return '<span class="mt">no grades</span>';
   const ps = parts(g).filter(p => p.n);
-  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span class="k-${p.k}" style="width:${p.n / tot * 100}%;background:${p.c}">${p.n / tot > (p.k === 'oth' ? .35 : .16) ? `<i class="gp">${esc(p.p)}</i>` : ''}</span>`).join('')}</div><div class="mt">${nStu(tot)}</div>`;
+  return `<div class="mini" title="${tot} graded: ${esc(ps.map(p => `${p.l} ${Math.round(p.n / tot * 100)}%`).join(', '))}">${ps.map(p => `<span class="k-${p.k}" style="width:${p.n / tot * 100}%;background:${p.c}">${p.n / tot > (p.k === 'oth' ? .45 : .19) ? `<i class="gp">${esc(p.p)}</i>` : ''}</span>`).join('')}</div><div class="mt">${nStu(tot)}</div>`;
 };
 // instructor list: the search box (by name) and the department filter apply
 function renderProfs() {

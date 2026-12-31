@@ -1,0 +1,376 @@
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#08111d);--card:light-dark(#fff,#0f1c2e);--ink:light-dark(#0a2540,#e8f1fa);--mut:light-dark(#5b6b80,#93a6bd);--line:light-dark(#dde4ee,#1f3149);--sea:#0a2540;--sky:#8fd3ff;--pink:#d9728c;--g1:#13d65a;--g2:#2e9e57;--yel:#f2c230;--org:#f2842b;--red:#c95a54;--gry:light-dark(#c9d2dd,#34465c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* each theme's accent is a muted shade of its own hue (blue for Ocean, green for Forest and Mint, …), so a theme reads as one colour;
+   warning colours are muted too. Full-strength, contrasting accents were hard on the eyes as solid buttons and tags.
+   themes: --sea is the top bar, --on-bar its text, --sky the bar's secondary text, --pink the accent.
+   Dark-bar themes are dark all the way down and light themes stay light, whatever the device's mode.
+   With no saved choice the page starts on Ocean on a dark-mode device and Paper on a light-mode one (script in <head>). */
+/* grade bars: muted, warm colours from sage green through ochre to brick red, easier on the eyes than full-strength ones */
+:root{--b1:#8cbf88;--b2:#5a9468;--b3:#e6c068;--b4:#dd8f5b;--b5:#c8402a;--b0:var(--gry)}
+/* colour-blind mode, on top of any theme: dark blue (10) to pale yellow (<7). Every step is lighter than the last, so the order
+   survives red-green and blue-yellow colour blindness and plain greyscale. Other is striped, since a grey would pass for a step.
+   The numbers in the bars keep a contrast of at least 7:1.
+   It also shows grade points for letters (.gp for .gl) and a line of numbers under each bar (.gnum). */
+:root[data-cb]{--b1:#0d1f4f;--b2:#28589a;--b3:#6ea3d8;--b4:#f2c14e;--b5:#fff3bf;--b0:repeating-linear-gradient(135deg,#c3c7cd 0 3px,#a3a8b0 3px 6px)}
+.gp,.gnum,.gpr{display:none}
+[data-cb] .gl{display:none}[data-cb] .gp{display:inline}[data-cb] .gpr{display:table-row}
+:root{--on-bar:#fff;--hl:color-mix(in srgb,var(--pink) 10%,var(--card));--tint:color-mix(in srgb,var(--pink) 14%,var(--card))}
+:root[data-th=ocean]{color-scheme:dark;--pink:#3f84c8;--hl:light-dark(#eaf5ff,#13263d);--tint:light-dark(#e3eef9,#1a3150)}
+:root[data-th=plum]{color-scheme:dark;--sea:#3a1838;--sky:#e9bfe0;--pink:#a8619a;--bg:light-dark(#fbf7f6,#150b14);--card:light-dark(#fff,#211320);--line:light-dark(#eadfe0,#3a2537);--mut:light-dark(#6e5d67,#b19aaa);--ink:light-dark(#2a1428,#f6eaf2)}
+:root[data-th=forest]{color-scheme:dark;--sea:#13382b;--sky:#b9e4a1;--pink:#4f9e6c;--bg:light-dark(#f6f9f6,#08130e);--card:light-dark(#fff,#0f2019);--line:light-dark(#dbe7df,#1e3a2e);--mut:light-dark(#5a6e63,#97b3a3);--ink:light-dark(#10291f,#e6f4ec)}
+:root[data-th=midnight]{color-scheme:dark;--sea:#0b0b0f;--sky:#b8b5ff;--pink:#7f7ac8;--bg:#121216;--card:#1b1b21;--line:#2c2c35;--mut:#9b9aa8;--ink:#ececf1}
+:root[data-th=paper]{color-scheme:light;--sea:#ede6d8;--on-bar:#2c2822;--sky:#7a6a55;--pink:#8a6a45;--bg:#faf8f3;--card:#fffdf9;--line:#e6dfd2;--mut:#776f63;--ink:#2c2822}
+:root[data-th=mint]{color-scheme:light;--sea:#d9f0e6;--on-bar:#0f3a2c;--sky:#2f7a5e;--pink:#3d9479;--bg:#f5fbf8;--card:#fff;--line:#d6e9e0;--mut:#57756a;--ink:#0f2e24}
+:root[data-th=lilac]{color-scheme:light;--sea:#e9e3fb;--on-bar:#2e1f5e;--sky:#6b55b5;--pink:#7a64c4;--bg:#f9f8fe;--card:#fff;--line:#e3def4;--mut:#6b6585;--ink:#221a40}
+:root[data-th=peach]{color-scheme:light;--sea:#fde3d3;--on-bar:#5a2412;--sky:#a24a2a;--pink:#c4714f;--bg:#fffaf6;--card:#fff;--line:#f2e0d4;--mut:#80655a;--ink:#3a1a10}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 10px;min-height:34px}
+button:focus-visible,select:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+input,select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 8px;min-height:34px;font-size:15px}
+.mut{color:var(--mut)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top bar: title with theme, back and forward on the right; tabs below on the left, sync status and buttons on the right.
+   It stays on screen while scrolling (on phones only the tab row does: see stick() in the script). */
+header{--hb:32px;background:var(--sea);color:var(--on-bar);padding:10px max(12px,calc(50% - 620px)) 0;position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px 16px}
+/* second row: tabs left, sync right; when they don't fit, the sync part goes above the tabs */
+/* with wrap-reverse, flex-start is the bottom: the tabs sit on the bar's lower edge */
+.hrow2{flex-wrap:wrap-reverse;align-items:flex-start;margin-top:6px}
+#sem{color:var(--sky);font-size:14px;margin-top:2px}
+header h1{font-weight:300;font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0}
+.tools{flex:none;display:flex;gap:8px;align-items:center}
+/* round buttons, and the theme pill with the same corner radius */
+.tools button,.thm{height:var(--hb);min-height:0;border:0;border-radius:calc(var(--hb) / 2);background:color-mix(in srgb,var(--on-bar) 14%,transparent);color:var(--on-bar)}
+.tools button{flex:none;width:var(--hb);padding:0;display:grid;place-items:center}
+.tools button:hover:not(:disabled),.thm:hover{background:color-mix(in srgb,var(--on-bar) 26%,transparent)}
+.tools button:disabled{opacity:.35;cursor:default}
+.tools button[aria-pressed=true]:not(:disabled){background:var(--on-bar);color:var(--sea)}
+.tools svg{width:18px;height:18px;fill:currentColor}
+.thm{position:relative;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 8px;font-size:13px;font-weight:600;cursor:pointer}
+.thm svg{width:20px;height:20px;fill:var(--pink)}
+.thm .sun{display:none}
+:root:is([data-th=paper],[data-th=mint],[data-th=lilac],[data-th=peach]) .thm .sun{display:block}
+:root:is([data-th=paper],[data-th=mint],[data-th=lilac],[data-th=peach]) .thm .moon{display:none}
+/* the real picker is a native select laid over the pill */
+.thm select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0;border:0}
+.thm select :is(option,optgroup){color:var(--ink);background:var(--card)}
+.thm:has(select:focus-visible){outline:2px solid var(--pink);outline-offset:2px}
+.side{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;padding-bottom:6px}
+#status{color:var(--sky);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--on-bar);background:color-mix(in srgb,var(--on-bar) 12%,transparent);border-radius:999px;padding:2px 4px 2px 10px}
+.fresh.old{background:#b08440;color:#fff}.fresh.stale{background:#b5534d;color:#fff}
+.fresh button{min-height:0;padding:1px 10px;font-size:12px;border-radius:999px;background:var(--on-bar);color:var(--sea);border:0;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:6px}
+.bar button{background:transparent;border-color:color-mix(in srgb,var(--on-bar) 30%,transparent);color:var(--on-bar);min-height:30px;padding:3px 10px}
+.bar button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+nav{display:flex;gap:4px}
+#list,#ilist,#chead,#detail,#pf{scroll-margin-top:calc(var(--hh,96px) + 8px)}
+nav button{border:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,var(--on-bar) 9%,transparent);color:color-mix(in srgb,var(--on-bar) 80%,var(--sea));padding:6px 14px;min-height:0}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+
+main{max-width:1240px;margin:0 auto;padding:12px}
+#vCourses{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+#vCourses>.filters,#vCourses>#detail{grid-column:1/-1}
+/* course list left, course header right, side by side at the same height */
+/* right column: header box with the sections box below it; the list on the left stretches to its height */
+#vCourses>#list{contain:size;max-height:none;min-height:calc(5 * 49px + 30px)}
+/* fixed row height, so the list keeps its length; the header box fits its content and past grading scrolls in the rest */
+#chead{height:620px;display:flex;flex-direction:column;gap:12px}
+#chead>.blk:first-child{flex:none}
+#chead>.blk.short{flex:1 1 0;min-height:0;max-height:none}
+/* five small fields in a row, then Category and Instructor; portrait phones use the 2-column .kv below */
+@media(min-width:561px){#chead .kv{grid-template-columns:repeat(5,minmax(0,1fr))}#chead .kv .w{grid-column:span 2}#chead .kv .w+.w{grid-column:span 3}}
+.mine{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:13px}
+.mine summary{cursor:pointer;font-weight:600}.mine summary span{font-weight:400}
+.mine p{margin:4px 0 6px;font-size:12px}
+.mine label{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 2px 0;white-space:nowrap;cursor:pointer}
+.mine input{min-height:0;margin:0;accent-color:var(--pink);width:16px;height:16px}
+#vIns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start}
+#vIns .ileft{position:sticky;top:calc(var(--hh,96px) + 8px)}
+#ilist{max-height:calc(100vh - 160px)!important}
+#pf{font-size:13px;min-height:200px}
+.pfn{font-size:22px;margin:0 0 4px}
+.irow.on{background:var(--hl)}
+.back{display:none}
+.filters{display:grid;gap:6px;margin:0}
+/* semester and course count, styled like the theme pill in the header */
+#semBox{justify-self:start;display:flex;flex-wrap:wrap;gap:8px}
+#semBox[hidden]{display:none}
+#semBox .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:16px;background:color-mix(in srgb,var(--pink) 16%,transparent);color:var(--ink);font-size:13px;font-weight:600}
+#semBox svg{width:18px;height:18px;fill:var(--pink)}
+#semBox .sem{position:relative;cursor:pointer}#semBox .sem:hover{background:color-mix(in srgb,var(--pink) 26%,transparent)}
+#semBox .sem .caret{width:16px;height:16px;margin:0 -4px 0 -2px;fill:var(--mut)}
+#semBox .sem select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;padding:0;border:0}
+#semBox .sem select:disabled{cursor:default}#semBox .sem:has(select:disabled) .caret{display:none}
+#semBox .sem:has(select:focus-visible){outline:2px solid var(--pink);outline-offset:2px}
+/* course links: accent when the course runs in the latest semester, a quieter shade when it only ran in others */
+button.cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color:color-mix(in srgb,var(--pink) 45%,var(--mut));background:color-mix(in srgb,var(--pink) 5%,var(--card));font-weight:500}
+.ccl{gap:4px 6px}.ccl .cc{font-size:11px;border:1px solid var(--pink);color:var(--pink);font-weight:600;cursor:default}
+.ccl .cc.past{border-color:color-mix(in srgb,var(--pink) 35%,var(--line));color:color-mix(in srgb,var(--pink) 45%,var(--mut));background:color-mix(in srgb,var(--pink) 5%,var(--card));font-weight:500}
+.pfnow{margin:4px 0;line-height:1.9}
+/* the course-link legend sits at the top right: beside the instructor's name, or at the end of a section title */
+/* "1 entry found. 1 entry listed." with the course-link legend level with it on the right */
+.cntrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:-2px 0 8px}.cntrow .cnts{margin:0;line-height:1.5}.cntrow .ccl{align-items:center}
+.pfhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}.ccl{margin-left:auto}
+/* the course header's last line: timetable buttons */
+.hfoot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin:12px 0 2px}#chead .hfoot .add{margin:0}
+.upd{margin-left:auto;font-size:12px;color:var(--mut)}
+/* ASC's last update of the course page: under the last section, just above the contributors line */
+.updrow{grid-column:1/-1;text-align:right;margin:-4px 2px 0}
+.tref{white-space:pre-line}
+.pastb{float:right;margin:0 0 6px 12px;font-size:13px}
+/* popup for a course not offered in the semester being viewed: about half the screen. The cross stays put in the corner
+   while the content scrolls under a thin scrollbar on the right edge. */
+dialog.pop{width:max(72vw,min(94vw,480px));height:max(86vh,min(92dvh,440px));max-width:94vw;max-height:92dvh;padding:14px 0;overflow:hidden}
+dialog.pop[open]{display:flex;flex-direction:column}
+/* the dialog's top and bottom padding keep the scrollbar clear of the rounded corners; the cross only needs room beside the title */
+#popBody{flex:1;min-height:0;overflow-y:auto;padding:4px 24px 6px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+#popBody::-webkit-scrollbar{width:8px}#popBody::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 45%,transparent);border-radius:4px}#popBody::-webkit-scrollbar-track{background:transparent}
+.pop .x{position:absolute;top:12px;right:16px;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;z-index:2}
+.pop .x svg{width:18px;height:18px;fill:currentColor;display:block}
+.pop #popBody>.mut:first-child,.pop h2{padding-right:44px}.pop h2{font-size:22px;margin:2px 0}.pop .blk{margin-top:12px}.pop h3{font-size:15px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+#popBody:focus{outline:none}.popoff{margin:6px 0;line-height:1.9}.popupd{text-align:right;margin-top:8px}
+/* contributors footer */
+.contrib{max-width:1240px;margin:8px auto 0;padding:0 12px 20px;color:var(--mut);font-size:13px}
+.contrib hr{border:0;border-top:1px solid var(--line);margin:0 0 12px}
+.contrib .who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.contrib a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+.contrib a:hover{text-decoration:underline}
+.contrib .repo{margin-left:auto}
+.contrib img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card)}
+.fsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.filters input,.filters select{width:100%}
+/* slot multiselect: a select-like box that opens a panel of slot chips */
+.msel{position:relative;min-width:0}
+.msel summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 24px 5px 8px;min-height:34px;font-size:15px;display:flex;align-items:center;position:relative}
+.msel summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msel summary::-webkit-details-marker{display:none}
+.msel summary::after{content:"\25BE";position:absolute;right:9px;color:var(--mut)}
+.msel[open] summary,.msel summary:focus-visible{outline:2px solid var(--pink);outline-offset:-1px}
+.msel.on summary{border-color:var(--pink)}
+.mpanel{position:absolute;z-index:30;top:calc(100% + 4px);left:0;width:min(330px,90vw);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 8px 24px #0004}
+.mopts{display:flex;flex-wrap:wrap;gap:5px;max-height:230px;overflow:auto}
+.mopts label{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer;user-select:none}
+.mopts label:has(input:checked){background:var(--pink);border-color:var(--pink);color:#fff}
+.mopts input{position:absolute;opacity:0;width:0;height:0;min-height:0;margin:0}
+.mopts label:has(input:focus-visible){outline:2px solid var(--pink);outline-offset:2px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
+.mfoot button{min-height:28px;padding:2px 10px;font-size:13px}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}#cnt{font-size:13px;margin:0}
+.lhead button{min-height:28px;padding:2px 10px;font-size:13px}
+/* course scroller: a table-like list 5 rows tall */
+#list{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
+.row,.rhead{display:grid;grid-template-columns:80px minmax(0,1fr) 64px 38px 60px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.rhead{position:sticky;top:0;z-index:1;background:var(--card);color:var(--mut);font-size:12px;font-weight:600;padding:6px 12px}
+.row{cursor:pointer;min-height:49px}
+.row:hover,.row.on{background:var(--hl)}
+.row .nm{display:block;overflow-wrap:anywhere}
+.row .ins{display:block;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.row .sl{white-space:normal}
+/* search hits from other semesters, below the semester's own, under a small grey header */
+.osep{padding:8px 12px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--mut) 6%,var(--card))}
+.row.oth{color:var(--mut)}.row.oth b{font-weight:600}
+/* instructor list, same height as the course list */
+#ilist{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(5 * 49px + 30px);overflow:auto}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);min-height:49px;cursor:pointer;font-size:13px}
+.irow:hover{background:var(--hl)}
+.irow .inm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow .imeta{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.pl{border:0;background:none;padding:0;min-height:0;font:inherit;text-align:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+button.pl:hover{color:var(--pink)}
+.mini{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--gry)}
+.mini span{height:100%}
+.mt{font-size:11px;color:var(--mut);margin-top:2px}
+[data-cb] .mini{height:18px}[data-cb] .mini span{height:auto}
+.mini .gp{font:700 12px/18px "Hanken Grotesk",system-ui,sans-serif;width:100%;text-align:center}[data-cb] .mini .gp{display:block}
+.chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;background:var(--tint);margin-right:4px;white-space:nowrap}
+.chip.in{background:var(--pink);color:#fff}
+.bl b,.bl .nm,h2.bl{text-decoration:line-through}.bl{opacity:.55}
+.chip.blk{background:var(--gry);color:#fff;text-decoration:none}
+/* course info: one block per section, two per row on wide screens */
+#detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+@media(max-width:860px){#detail{grid-template-columns:minmax(0,1fr)}}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.blk.full{grid-column:1/-1}
+.blk.short{max-height:min(50vh,440px);overflow:auto}.blk.short h3{position:sticky;top:-12px;background:var(--card);z-index:1;padding-top:12px;margin-top:-12px}
+.blk>.empty{padding:20px}
+#chead h2{font-size:24px;line-height:1.1;margin:0}
+#detail h3,#chead h3{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.none{color:var(--mut);margin:4px 0}
+#chead .add{margin:12px 0 2px}
+#detail .gs+.gs,#chead .gs+.gs{padding-top:6px;border-top:1px dashed var(--line)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(64px,max-content)) minmax(0,1fr) minmax(0,2fr);gap:6px 18px;margin:8px 0}
+@media(max-width:860px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv .w{grid-column:span 2}}
+@media(max-width:560px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* landscape phones: the instructor list is full width, so its grade bar column grows with it instead of leaving the name a huge column */
+@media (min-width:561px) and (max-width:860px){.irow{grid-template-columns:minmax(0,1fr) clamp(90px,35%,260px)}}
+/* narrow phones (portrait): the course list drops Category. Wider phones (landscape) keep every column. */
+@media (max-width:560px){
+  /* code, course and instructor, credits, slot */
+  .row,.rhead{grid-template-columns:64px minmax(0,1fr) 26px 46px;gap:6px;padding-left:10px;padding-right:10px}
+  .row>:nth-child(3),.rhead>:nth-child(3){display:none!important}
+  .row .mt{font-size:10px}
+  .rhead>:nth-child(4){font-size:0}
+  .rhead>:nth-child(4)::after{content:"Cr";font-size:12px}
+}
+.kv div{border-left:3px solid var(--sky);padding-left:8px}.kv small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
+.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.legend{display:inline-flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:400;color:var(--mut)}
+.comb{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:400;color:var(--mut);margin-left:auto;cursor:pointer}
+.comb input{min-height:0;width:14px;height:14px;margin:0;padding:0;accent-color:var(--pink)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px}
+.gs{margin:0 0 8px}
+.gs .meta{font-size:13px;display:flex;flex-wrap:wrap;gap:0 10px}
+details.older summary{cursor:pointer;font-size:13px;color:var(--mut);margin:2px 0 6px}
+.gbar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin-top:2px;background:var(--gry)}
+.gbar>span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;color:#1d1c1a}
+.gbar .r{color:#fff}.gbar i{font-style:normal}.gbar .pc{opacity:.6}   /* the percentage, lighter than the count */
+/* colour-blind mode: a gap between segments, an edge so pale ones show on light cards and dark ones on dark cards, and label colours for the blue to yellow steps */
+[data-cb] .gbar{height:28px}[data-cb] .gbar>span{font-size:16px;font-weight:700}
+[data-cb] :is(.gbar,.mini)>span{color:#000;overflow:hidden;box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
+[data-cb] :is(.legend,.gd th) i{box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
+[data-cb] :is(.gbar,.mini)>span+span{border-left:2px solid var(--card)}
+[data-cb] :is(.gbar,.mini)>:is(.k-top,.k-ab){color:#fff}
+[data-cb] .gnum{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:3px;font-size:13px;font-variant-numeric:tabular-nums}
+.gd{margin-top:2px;font-size:12px}.gd summary{cursor:pointer;color:var(--mut);width:fit-content}
+.gd table{font-size:12px;width:auto;margin:4px 0 2px}.gd th,.gd td{padding:2px 8px;text-align:right;white-space:nowrap}.gd th:first-child,.gd td:first-child{text-align:left}
+.gd th i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+.empty{padding:40px 20px;text-align:center;color:var(--mut)}
+.dd td:first-child{font-weight:600;white-space:nowrap}.dd td[colspan]:first-child{font-weight:400;white-space:normal}
+.pcard{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--bg);font-size:13px}
+.prow{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;padding:4px 0;align-items:start}
+.prow>.k{color:var(--mut);font-size:12px;padding-top:2px}
+.ph{font-size:14px;font-weight:700;margin-bottom:2px}
+.pcourses{text-align:center;padding:8px 0 10px;border-bottom:1px solid var(--line)}
+.cnts{font-size:13px;margin:-2px 0 8px}
+.prow+.prow{border-top:1px solid var(--line)}
+@media(max-width:560px){.prow{grid-template-columns:minmax(0,1fr);gap:4px}}
+.cl{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;justify-self:start;white-space:nowrap}
+.cl.req{background:light-dark(#fff0f4,#3a1424);color:light-dark(#b0123f,#ff9ab6)}
+.cl.no{background:light-dark(#e6f8ec,#12301d);color:light-dark(#1d7a3e,#7fe0a0)}
+.cl.cond{background:light-dark(#fff6da,#3a3010);color:light-dark(#8a6a00,#f2c230)}
+.pcard.bl b{text-decoration:none}
+.expr{line-height:1.9}
+.cc{display:inline-block;font-size:12px;line-height:1.5;border-radius:6px;padding:0 6px;background:var(--tint);white-space:nowrap}
+button.cc{border:1px solid var(--pink);min-height:0;color:var(--pink);font-weight:600}
+/* the mini popup beside a prerequisite code that names both a course and its (M) version */
+#pick{position:fixed;z-index:50;display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:13px;white-space:nowrap}#pick[hidden]{display:none}
+.op{font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--mut);margin:0 3px}
+.nolist{color:var(--mut);font-style:italic}
+.progs{color:var(--mut);font-size:12px;padding-top:2px}.progs summary{cursor:pointer;width:fit-content}
+.progs mark{background:none;color:inherit;font-weight:700}
+button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--pink);text-decoration:underline;font-weight:600}
+
+.ptop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.cred{display:flex;gap:18px;flex-wrap:wrap;margin-right:auto}
+.cred div{font-size:13px;color:var(--mut)}.cred b{display:block;font-size:22px;line-height:1.1;color:var(--ink)}
+#msg{min-height:1.4em;font-size:13px;margin:0 0 6px}
+/* the week: days down, times across, after the institute's one-page slot pattern */
+.weekwrap{overflow-x:auto;margin:0 -2px 4px;padding:2px}
+.week{display:grid;grid-template-columns:44px 1fr repeat(6,minmax(0,.5fr)) 22px repeat(6,minmax(0,.5fr)) 1fr;grid-auto-rows:minmax(34px,auto);gap:3px;min-width:760px}
+.week .hd{font-size:11px;font-weight:600;color:var(--mut);text-align:center;align-self:end;padding-bottom:2px;line-height:1.2}
+.week .dy{font-size:12px;font-weight:600;display:flex;align-items:center;border-top:1px solid var(--line)}
+.week .lunch{grid-column:9;grid-row:2/12;writing-mode:vertical-rl;text-orientation:upright;font-size:10px;letter-spacing:.1em;color:var(--mut);display:flex;align-items:center;justify-content:center;background:var(--card);border-radius:6px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 5px;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;min-height:0}
+.cell.lab{border-style:dashed}
+.cell.opt:not(.on){opacity:.55}
+.cell.on{border-color:var(--pink)}
+.cell.bad{border:2px solid var(--red)}
+.cell .sl{font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px}
+.cell .sl i{font-style:normal;font-weight:400}
+.cell .cs{display:flex;flex-wrap:wrap;gap:2px}
+.tchip{font-size:11px;font-weight:600;line-height:1.5;border-radius:4px;padding:0 4px;background:var(--tint);white-space:nowrap}
+.tchip.lk{background:color-mix(in srgb,var(--pink) 28%,var(--card))}
+.tchip.bad{background:var(--red);color:#fff}
+.tchip.hl{outline:2px solid var(--red)}
+.tchip.ex{background:none;border:1px dashed var(--mut);font-weight:500}.tchip.ex.bad{background:var(--red);border-color:var(--red);color:#fff}
+.chip.ex{background:none;border:1px dashed var(--mut)}
+.cell .more{font-size:10px;color:var(--mut)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
+.col.flash{outline:2px solid var(--pink);outline-offset:2px}
+.th{font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 6px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:70px;min-width:0}
+.col .when{font-size:11px;color:var(--mut);margin:-4px 0 6px}
+.col h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between}
+.alert{background:light-dark(#fff0f4,#3a1424);color:light-dark(#b0123f,#ff9ab6);border-radius:6px;font-size:12px;padding:4px 8px;margin-bottom:6px}
+.wc{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:5px;background:var(--bg);cursor:grab;font-size:13px}
+.wc.lk{border-color:var(--pink);cursor:default}
+.wc.bk{opacity:.7}.wc.bad{border:2px solid var(--red);opacity:1}.wc.hl{outline:2px solid var(--red);outline-offset:1px}
+.wc .cx{font-size:12px;color:var(--mut);margin-top:2px}.wc.bad .cx{color:var(--red)}.cred .red b{color:var(--red)}
+/* colour-blind mode: clashes get a sign as well as red, and courses that only ran in other semesters a dashed edge */
+[data-cb] :is(.tchip.bad,.wc.bad>b:first-child)::before{content:"\26A0\FE0E  "}
+[data-cb] .cc.past{border-style:dashed}
+.wc.drag{opacity:.4}.wc.over{box-shadow:0 -3px 0 var(--pink)}
+.wc .acts{display:flex;gap:4px;margin-top:4px}
+.wc .acts button{min-height:26px;padding:1px 7px;font-size:12px}
+
+dialog{border:0;border-radius:14px;padding:16px 20px;max-width:min(720px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#0a254099}
+.pfopt{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:6px 0 10px;color:var(--mut);font-size:12px}
+.pfopt label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.pfopt input{min-height:0;margin:0;accent-color:var(--pink)}
+.pfc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--bg)}
+.pfch{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px}
+.pfc .gs{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+/* a course box: code and name large on the first line, type, sections and students below; each section: semester in full, slot and division tags, students below */
+.pfch{row-gap:2px}.pfch .cc{font-size:14px;padding:1px 8px}.pfch .pfn{font-size:16px;line-height:1.3}.pfch .pfsub{flex-basis:100%;font-size:12px}
+/* a section's grades, on instructor pages and in a course's Past grading: semester in full, slot and division tags, then students (and instructor) below */
+.gs .meta{align-items:center;gap:2px 8px}.gs .meta .chip{margin:0}.pfsem{font-size:15px}.gs .pfsub{flex-basis:100%;font-size:12px}
+/* a solid line between the course's pooled bar and its sections */
+.pfc .gs.first{margin-top:8px;padding-top:8px;border-top:1px solid var(--mut)}
+dialog h2{margin:0 0 6px;font-size:20px}
+dialog ol{padding-left:20px;margin:6px 0}dialog li{margin:3px 0}
+dialog textarea{width:100%;min-height:110px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:inherit}
+dialog pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:160px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+.act{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:10px}
+#cpMsg,#akMsg{margin-right:auto;font-size:13px}
+
+/* ---- phones and small tablets ---- */
+@media (max-width:860px){
+  header{padding:10px 12px 0}
+  nav{width:100%}
+  header h1{font-size:22px}
+  #status{font-size:13px}
+  .side{width:100%;justify-content:flex-start;padding-bottom:2px}.bar{gap:6px;width:100%}.bar button{flex:1 1 auto}
+  .thm span{display:none}.thm{padding:0;width:var(--hb);justify-content:center}
+  nav button{flex:1;padding:9px 6px;font-size:14px}
+  main{padding:10px}
+  /* filters as an even 2 by 2 grid, set apart from the search bar above and My programme below */
+  .fsel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:6px 0}
+  #q{min-height:44px}
+  /* every filter box the same height, whatever the phone's own select styling */
+  .fsel select,.fsel .msel summary{height:40px;min-height:40px;padding-top:0;padding-bottom:0;font-size:16px}
+  /* the slots box is in the right column: open its panel leftwards, across the page width */
+  #fSlotW .mpanel{left:auto;right:0;width:calc(100vw - 20px)}
+  #vCourses{grid-template-columns:minmax(0,1fr)}
+  #vCourses>#list{contain:none;min-height:0;max-height:calc(5 * 49px + 30px)}
+  #chead{height:auto}
+  #chead>.blk.short{flex:none}
+  #vIns{grid-template-columns:minmax(0,1fr)}
+  #vIns .ileft{position:static}
+  #ilist{max-height:55vh!important}
+  .back{display:inline-block;margin:0 0 8px;font-size:13px}
+  #detail .blk.short{max-height:none}
+  .cred{gap:12px;width:100%}.cred b{font-size:20px}
+  .ptop button{flex:1 1 40%}
+  .wc .acts button{min-height:34px;padding:2px 10px;font-size:13px}
+  .wc .acts{flex-wrap:wrap}
+  .col:not(:has(.wc)){min-height:0}
+  dialog{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 16px);overflow:auto;padding:14px}
+  dialog .act{flex-wrap:wrap}
+}
+@media (pointer:coarse){
+  button,select,input[type=search]{min-height:40px}
+  input,select,textarea{font-size:16px}
+  .msel summary{min-height:40px;font-size:16px}
+  .mopts label{padding:6px 11px;font-size:14px}
+  button.pl,button.cc,button.lnk,.mine input{min-height:0}
+  .wc{cursor:default}
+}

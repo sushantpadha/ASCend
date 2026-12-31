@@ -1,5 +1,7 @@
 # ASCend
 
+**Website: <https://sushantpadha.github.io/ASCend/>**
+
 A viewer for IITB's running courses: course details, past grading stats, prerequisites, instructor history, and a week timetable planner with clash checks.
 
 > Requires you to pull data from ASC after logging in and running a script; produces a [json](https://x.com/realarmaansidhu/status/2068461561060929786) file. A (potentially stale) json is already provided (last sync time is shown).
@@ -30,6 +32,23 @@ A viewer for IITB's running courses: course details, past grading stats, prerequ
 
 Data stays in your browser. Each user syncs with their own ASC login.
 
+## Develop
+
+- `index.html`: markup
+- `css/style.css`: styles
+- `js/app.js`: the app
+- `js/asc-sync.js`: the script users paste into the ASC console
+- `data/prereqs.json`: fallback prerequisite rules, one course per line
+- `data.json`: the synced course data shipped with the site
+
+The page fetches some of these files, so opening `index.html` directly does not work. Serve the folder, then open <http://localhost:8000>:
+
+```bash
+python3 -m http.server 8000
+```
+
+Refresh the page to see an edit.
+
 ## Deploy
 
-The whole site is `index.html`. Set **Settings → Pages → Source** to **GitHub Actions**, then run **Deploy to GitHub Pages** from the Actions tab.
+The site is static files with no build step. Set **Settings → Pages → Source** to **GitHub Actions**, then run **Deploy to GitHub Pages** from the Actions tab.
